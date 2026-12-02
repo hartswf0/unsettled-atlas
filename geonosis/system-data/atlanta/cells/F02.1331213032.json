@@ -20,7 +20,8 @@
         "gform_3d518f8dbabae83e04b7",
         "gform_21da83d0ffb005a7392f",
         "gform_838ac9915982b10984cf",
-        "gform_8403c2e29985a9816585"
+        "gform_8403c2e29985a9816585",
+        "gform_3ba948e46ae075c15acd"
       ],
       "atlas_addresses": [
         "F02.1331213032"
@@ -35,7 +36,7 @@
         "money.bank_branch"
       ],
       "first_observed_at": "2026-08-25T00:00:00.000Z",
-      "last_observed_at": "2026-11-27T00:00:00.000Z",
+      "last_observed_at": "2026-12-01T00:00:00.000Z",
       "geometry": {
         "type": "Point",
         "coordinates": [
@@ -9878,6 +9879,36 @@
       "identity_basis": [
         "legacy-signal:ecology.inaturalist_observation"
       ]
+    },
+    {
+      "id": "inaturalist-observations:record:418117220",
+      "form_ids": [
+        "gform_96a9ffbf6396ff4d1675"
+      ],
+      "atlas_addresses": [
+        "F02.1331213032"
+      ],
+      "sources": [
+        "inaturalist-observations"
+      ],
+      "regimes": [
+        "REPRESENTATIONAL"
+      ],
+      "predicates": [
+        "ecology.inaturalist_observation"
+      ],
+      "first_observed_at": "2026-12-01T18:07:50.000Z",
+      "last_observed_at": "2026-12-01T18:07:50.000Z",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.2409666667,
+          33.8405633333
+        ]
+      },
+      "identity_basis": [
+        "legacy-signal:ecology.inaturalist_observation"
+      ]
     }
   ],
   "forms": [
@@ -19030,12 +19061,62 @@
         "source": "inaturalist-observations"
       },
       "id": "gform_cb1d9386b7c4b6be5d2a"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "fdic-locations:branch:1825",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.25930999417757,
+          33.84320300717056
+        ]
+      },
+      "atlas_address": "F02.1331213032",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:money.bank_branch",
+      "provenance": {
+        "source_signal_id": "sig_ab29ddc6941a0b6e1b0e",
+        "source": "fdic-locations"
+      },
+      "id": "gform_3ba948e46ae075c15acd"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "inaturalist-observations:record:418117220",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.2409666667,
+          33.8405633333
+        ]
+      },
+      "atlas_address": "F02.1331213032",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:ecology.inaturalist_observation",
+      "provenance": {
+        "source_signal_id": "sig_0e5ebd6b836b8797ad9e",
+        "source": "inaturalist-observations"
+      },
+      "id": "gform_96a9ffbf6396ff4d1675"
     }
   ],
   "current": [
     {
       "subject_id": "fdic-locations:branch:1825",
-      "form_id": "gform_8403c2e29985a9816585",
+      "form_id": "gform_3ba948e46ae075c15acd",
       "atlas_address": "F02.1331213032",
       "geometry": {
         "type": "Point",
@@ -19062,8 +19143,8 @@
       "unit": null,
       "epistemic": "REPORTED",
       "source": "fdic-locations",
-      "observed_at": "2026-11-27T00:00:00.000Z",
-      "observation_id": "obs_2109b61145ab44c274b2",
+      "observed_at": "2026-12-01T00:00:00.000Z",
+      "observation_id": "obs_2279c866cce1a60e0ecf",
       "apparatus": {
         "id": "FDIC_BANKFIND",
         "opportunity": null,
@@ -33285,6 +33366,49 @@
       "source": "inaturalist-observations",
       "observed_at": "2026-11-29T16:24:49.000Z",
       "observation_id": "obs_8338a6ab01aae8bdda79",
+      "apparatus": {
+        "id": "INATURALIST_OBSERVATION",
+        "opportunity": null,
+        "coverage": null,
+        "resolution": null,
+        "detection_threshold": null,
+        "classification_method": "community observation",
+        "expected_frequency": null,
+        "failure_modes": [
+          "observer bias",
+          "location obscuration",
+          "taxonomic disagreement",
+          "sampling absence"
+        ]
+      }
+    },
+    {
+      "subject_id": "inaturalist-observations:record:418117220",
+      "form_id": "gform_96a9ffbf6396ff4d1675",
+      "atlas_address": "F02.1331213032",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.2409666667,
+          33.8405633333
+        ]
+      },
+      "regime": "REPRESENTATIONAL",
+      "predicate": "ecology.inaturalist_observation",
+      "value": {
+        "scientific_name": "Muhlenbergia capillaris",
+        "common_name": "Hairawn Muhly",
+        "iconic_taxon": "Plantae",
+        "quality_grade": "needs_id",
+        "captive": false,
+        "obscured": false,
+        "photos": 1
+      },
+      "unit": null,
+      "epistemic": "REPORTED",
+      "source": "inaturalist-observations",
+      "observed_at": "2026-12-01T18:07:50.000Z",
+      "observation_id": "obs_e3799b979e0b67d5be0a",
       "apparatus": {
         "id": "INATURALIST_OBSERVATION",
         "opportunity": null,

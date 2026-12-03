@@ -31393,6 +31393,36 @@
       "identity_basis": [
         "legacy-signal:ecology.inaturalist_observation"
       ]
+    },
+    {
+      "id": "osm-notes:record:5662061",
+      "form_ids": [
+        "gform_75b3731541d3dce61ac2"
+      ],
+      "atlas_addresses": [
+        "F02.1200300122"
+      ],
+      "sources": [
+        "osm-notes"
+      ],
+      "regimes": [
+        "REPRESENTATIONAL"
+      ],
+      "predicates": [
+        "claim.map_note"
+      ],
+      "first_observed_at": "2026-12-03T09:24:09.000Z",
+      "last_observed_at": "2026-12-03T09:24:09.000Z",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.1234851,
+          29.9411338
+        ]
+      },
+      "identity_basis": [
+        "legacy-signal:claim.map_note"
+      ]
     }
   ],
   "forms": [
@@ -65045,6 +65075,31 @@
         "source": "inaturalist-observations"
       },
       "id": "gform_416d267ee5cd251093ee"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "osm-notes:record:5662061",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.1234851,
+          29.9411338
+        ]
+      },
+      "atlas_address": "F02.1200300122",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:claim.map_note",
+      "provenance": {
+        "source_signal_id": "sig_b67699ee385e99bf8522",
+        "source": "osm-notes"
+      },
+      "id": "gform_75b3731541d3dce61ac2"
     }
   ],
   "current": [
@@ -110392,6 +110447,44 @@
           "sampling absence"
         ]
       }
+    },
+    {
+      "subject_id": "osm-notes:record:5662061",
+      "form_id": "gform_75b3731541d3dce61ac2",
+      "atlas_address": "F02.1200300122",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.1234851,
+          29.9411338
+        ]
+      },
+      "regime": "REPRESENTATIONAL",
+      "predicate": "claim.map_note",
+      "value": {
+        "status": "open",
+        "comments": 1,
+        "latest": "Business-submitted note: please add a \"photo booth\" (amenity=photo_booth):\nname = Foto Comercio — The Boot\ndescription = Vintage photo booth at The Boot, New Orleans.\naddr:housenumber = 1039\naddr:street = Broadway Street\naddr:city = New Orleans\naddr:postcode = 70118\naddr:state = LA\nphone = +1 786 460 0997\nwebsite = https://www.fotocomercio.com/booths/theboot\nemail = strips@fotocomercio.com\nSocial media: https://www.instagram.com/fotocomercio/\nNote: Booth is inside The Boot bar (OSM node 12685058455).\n\n#FotoComercio"
+      },
+      "unit": null,
+      "epistemic": "REPORTED",
+      "source": "osm-notes",
+      "observed_at": "2026-12-03T09:24:09.000Z",
+      "observation_id": "obs_23c89325f072995a6338",
+      "apparatus": {
+        "id": "OSM_NOTES",
+        "opportunity": null,
+        "coverage": null,
+        "resolution": null,
+        "detection_threshold": null,
+        "classification_method": "voluntary map issue report",
+        "expected_frequency": null,
+        "failure_modes": [
+          "reporting opportunity",
+          "uneven mapper attention",
+          "stale unresolved notes"
+        ]
+      }
     }
   ],
   "events": [],
@@ -110523,6 +110616,22 @@
         "obs_c81c3d099c56445ed730"
       ],
       "id": "poss_7ee754cba2956f169ae4"
+    },
+    {
+      "kind": "POSSIBILITY",
+      "actor_id": "SERVICE",
+      "condition": "open map issue report",
+      "modality": "POSSIBLE",
+      "reachable": null,
+      "permitted": null,
+      "expected": true,
+      "risk": null,
+      "horizon": null,
+      "geographic_scope": "F02.1200300122",
+      "derived_from": [
+        "obs_23c89325f072995a6338"
+      ],
+      "id": "poss_f63cdab62b942be17b9b"
     }
   ]
 }

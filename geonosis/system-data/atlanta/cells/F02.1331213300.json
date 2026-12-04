@@ -977,7 +977,8 @@
         "gform_4411f17f758e022a95dd",
         "gform_98c130ebe375c920bfea",
         "gform_42afa6cbacdceedd373c",
-        "gform_cd7b50a952afce90ac14"
+        "gform_cd7b50a952afce90ac14",
+        "gform_b6a9e5364e16aaaa6258"
       ],
       "atlas_addresses": [
         "F02.1331213300"
@@ -992,7 +993,7 @@
         "money.bank_branch"
       ],
       "first_observed_at": "2026-08-25T00:00:00.000Z",
-      "last_observed_at": "2026-12-01T00:00:00.000Z",
+      "last_observed_at": "2026-12-04T00:00:00.000Z",
       "geometry": {
         "type": "Point",
         "coordinates": [
@@ -4970,6 +4971,36 @@
         "coordinates": [
           -84.3870555556,
           33.6991833333
+        ]
+      },
+      "identity_basis": [
+        "legacy-signal:ecology.inaturalist_observation"
+      ]
+    },
+    {
+      "id": "inaturalist-observations:record:418424775",
+      "form_ids": [
+        "gform_41a7ca40b22c7195dcfa"
+      ],
+      "atlas_addresses": [
+        "F02.1331213300"
+      ],
+      "sources": [
+        "inaturalist-observations"
+      ],
+      "regimes": [
+        "REPRESENTATIONAL"
+      ],
+      "predicates": [
+        "ecology.inaturalist_observation"
+      ],
+      "first_observed_at": "2026-12-03T15:47:13.000Z",
+      "last_observed_at": "2026-12-03T15:47:13.000Z",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.3969616667,
+          33.715705
         ]
       },
       "identity_basis": [
@@ -9883,6 +9914,56 @@
         "source": "fdic-locations"
       },
       "id": "gform_cd7b50a952afce90ac14"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "fdic-locations:branch:4413",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.40901195835742,
+          33.68274299599358
+        ]
+      },
+      "atlas_address": "F02.1331213300",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:money.bank_branch",
+      "provenance": {
+        "source_signal_id": "sig_fb6094b77b0f0523089b",
+        "source": "fdic-locations"
+      },
+      "id": "gform_b6a9e5364e16aaaa6258"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "inaturalist-observations:record:418424775",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.3969616667,
+          33.715705
+        ]
+      },
+      "atlas_address": "F02.1331213300",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:ecology.inaturalist_observation",
+      "provenance": {
+        "source_signal_id": "sig_061d062d063775a6e421",
+        "source": "inaturalist-observations"
+      },
+      "id": "gform_41a7ca40b22c7195dcfa"
     }
   ],
   "current": [
@@ -10982,7 +11063,7 @@
     },
     {
       "subject_id": "fdic-locations:branch:4413",
-      "form_id": "gform_cd7b50a952afce90ac14",
+      "form_id": "gform_b6a9e5364e16aaaa6258",
       "atlas_address": "F02.1331213300",
       "geometry": {
         "type": "Point",
@@ -11009,8 +11090,8 @@
       "unit": null,
       "epistemic": "REPORTED",
       "source": "fdic-locations",
-      "observed_at": "2026-12-01T00:00:00.000Z",
-      "observation_id": "obs_5cd1adc247df68d60190",
+      "observed_at": "2026-12-04T00:00:00.000Z",
+      "observation_id": "obs_6b953c1637edd6f3d1c9",
       "apparatus": {
         "id": "FDIC_BANKFIND",
         "opportunity": null,
@@ -16823,6 +16904,49 @@
       "source": "inaturalist-observations",
       "observed_at": "2026-11-30T18:42:03.000Z",
       "observation_id": "obs_c880e99d13e840a82964",
+      "apparatus": {
+        "id": "INATURALIST_OBSERVATION",
+        "opportunity": null,
+        "coverage": null,
+        "resolution": null,
+        "detection_threshold": null,
+        "classification_method": "community observation",
+        "expected_frequency": null,
+        "failure_modes": [
+          "observer bias",
+          "location obscuration",
+          "taxonomic disagreement",
+          "sampling absence"
+        ]
+      }
+    },
+    {
+      "subject_id": "inaturalist-observations:record:418424775",
+      "form_id": "gform_41a7ca40b22c7195dcfa",
+      "atlas_address": "F02.1331213300",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.3969616667,
+          33.715705
+        ]
+      },
+      "regime": "REPRESENTATIONAL",
+      "predicate": "ecology.inaturalist_observation",
+      "value": {
+        "scientific_name": "Cosmos sulphureus",
+        "common_name": "Yellow Cosmos",
+        "iconic_taxon": "Plantae",
+        "quality_grade": "research",
+        "captive": false,
+        "obscured": false,
+        "photos": 1
+      },
+      "unit": null,
+      "epistemic": "REPORTED",
+      "source": "inaturalist-observations",
+      "observed_at": "2026-12-03T15:47:13.000Z",
+      "observation_id": "obs_3b432c9835da42db412c",
       "apparatus": {
         "id": "INATURALIST_OBSERVATION",
         "opportunity": null,

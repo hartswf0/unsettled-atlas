@@ -1,0 +1,140 @@
+{
+  "atlas_address": "F02.1321011012",
+  "subjects": [
+    {
+      "id": "nws-alerts:record:urn:oid:2.49.0.1.840.0.5718f64980ee6a4e193c1449299036296f092187.001.1",
+      "form_ids": [
+        "gform_703f3d8d1bfe81913d2d"
+      ],
+      "atlas_addresses": [
+        "F02.1321011012"
+      ],
+      "sources": [
+        "nws-alerts"
+      ],
+      "regimes": [
+        "REPRESENTATIONAL"
+      ],
+      "predicates": [
+        "hazard.weather_alert"
+      ],
+      "first_observed_at": "2026-12-04T17:24:00.000Z",
+      "last_observed_at": "2026-12-04T17:24:00.000Z",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.79,
+          33.59
+        ]
+      },
+      "identity_basis": [
+        "legacy-signal:hazard.weather_alert"
+      ]
+    }
+  ],
+  "forms": [
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "FIELD",
+      "subject_id": "nws-alerts:record:urn:oid:2.49.0.1.840.0.5718f64980ee6a4e193c1449299036296f092187.001.1",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.79,
+          33.59
+        ]
+      },
+      "atlas_address": "F02.1321011012",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:hazard.weather_alert",
+      "provenance": {
+        "source_signal_id": "sig_b63765f9eca85783c281",
+        "source": "nws-alerts"
+      },
+      "id": "gform_703f3d8d1bfe81913d2d"
+    }
+  ],
+  "current": [
+    {
+      "subject_id": "nws-alerts:record:urn:oid:2.49.0.1.840.0.5718f64980ee6a4e193c1449299036296f092187.001.1",
+      "form_id": "gform_703f3d8d1bfe81913d2d",
+      "atlas_address": "F02.1321011012",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.79,
+          33.59
+        ]
+      },
+      "regime": "REPRESENTATIONAL",
+      "predicate": "hazard.weather_alert",
+      "value": {
+        "event": "Flash Flood Warning",
+        "severity": "Severe",
+        "certainty": "Likely",
+        "urgency": "Immediate",
+        "headline": "Flash Flood Warning issued December 4 at 12:24PM EST until December 4 at 6:30PM EST by NWS Peachtree City GA",
+        "area_desc": "Clayton, GA; Cobb, GA; DeKalb, GA; Douglas, GA; Fulton, GA; Gwinnett, GA"
+      },
+      "unit": null,
+      "epistemic": "DECLARED",
+      "source": "nws-alerts",
+      "observed_at": "2026-12-04T17:24:00.000Z",
+      "observation_id": "obs_8a140b68e9a27ad24dff",
+      "apparatus": {
+        "id": "NWS_ALERTS",
+        "opportunity": null,
+        "coverage": null,
+        "resolution": null,
+        "detection_threshold": null,
+        "classification_method": "official alert production",
+        "expected_frequency": null,
+        "failure_modes": [
+          "forecast uncertainty",
+          "polygon generalization",
+          "issuance latency"
+        ]
+      }
+    }
+  ],
+  "events": [],
+  "possibilities": [
+    {
+      "kind": "POSSIBILITY",
+      "actor_id": "HUMAN",
+      "condition": "Flash Flood Warning",
+      "modality": "THREATENED",
+      "reachable": null,
+      "permitted": null,
+      "expected": true,
+      "risk": 0.75,
+      "horizon": null,
+      "geographic_scope": "F02.1321011012",
+      "derived_from": [
+        "obs_8a140b68e9a27ad24dff"
+      ],
+      "id": "poss_a943561a61ebc6b88687"
+    },
+    {
+      "kind": "POSSIBILITY",
+      "actor_id": "SERVICE",
+      "condition": "Flash Flood Warning",
+      "modality": "THREATENED",
+      "reachable": null,
+      "permitted": null,
+      "expected": true,
+      "risk": 0.75,
+      "horizon": null,
+      "geographic_scope": "F02.1321011012",
+      "derived_from": [
+        "obs_8a140b68e9a27ad24dff"
+      ],
+      "id": "poss_f51b513002298a0ffadf"
+    }
+  ]
+}

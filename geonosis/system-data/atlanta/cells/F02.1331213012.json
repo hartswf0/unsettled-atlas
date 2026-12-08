@@ -1083,7 +1083,8 @@
     {
       "id": "osm-notes:record:3947261",
       "form_ids": [
-        "gform_1cc662b6ad1eb935446b"
+        "gform_1cc662b6ad1eb935446b",
+        "gform_a9c6cc23706a8f90a61b"
       ],
       "atlas_addresses": [
         "F02.1331213012"
@@ -22960,6 +22961,36 @@
       "identity_basis": [
         "legacy-signal:ecology.inaturalist_observation"
       ]
+    },
+    {
+      "id": "inaturalist-observations:record:419285566",
+      "form_ids": [
+        "gform_ef8fc53d4ffb9d060094"
+      ],
+      "atlas_addresses": [
+        "F02.1331213012"
+      ],
+      "sources": [
+        "inaturalist-observations"
+      ],
+      "regimes": [
+        "REPRESENTATIONAL"
+      ],
+      "predicates": [
+        "ecology.inaturalist_observation"
+      ],
+      "first_observed_at": "2026-12-08T16:31:46.000Z",
+      "last_observed_at": "2026-12-08T16:31:46.000Z",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.321542522,
+          33.7664700281
+        ]
+      },
+      "identity_basis": [
+        "legacy-signal:ecology.inaturalist_observation"
+      ]
     }
   ],
   "forms": [
@@ -42973,6 +43004,56 @@
         "source": "inaturalist-observations"
       },
       "id": "gform_645ca4c6ccab644ae2f1"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "inaturalist-observations:record:419285566",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.321542522,
+          33.7664700281
+        ]
+      },
+      "atlas_address": "F02.1331213012",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:ecology.inaturalist_observation",
+      "provenance": {
+        "source_signal_id": "sig_d159a35d762ddad5b2bd",
+        "source": "inaturalist-observations"
+      },
+      "id": "gform_ef8fc53d4ffb9d060094"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "osm-notes:record:3947261",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.3209973,
+          33.7537204
+        ]
+      },
+      "atlas_address": "F02.1331213012",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:claim.map_note",
+      "provenance": {
+        "source_signal_id": "sig_38a8837ea39b3f0ceebc",
+        "source": "osm-notes"
+      },
+      "id": "gform_a9c6cc23706a8f90a61b"
     }
   ],
   "current": [
@@ -44424,7 +44505,7 @@
     },
     {
       "subject_id": "osm-notes:record:3947261",
-      "form_id": "gform_1cc662b6ad1eb935446b",
+      "form_id": "gform_a9c6cc23706a8f90a61b",
       "atlas_address": "F02.1331213012",
       "geometry": {
         "type": "Point",
@@ -44437,14 +44518,14 @@
       "predicate": "claim.map_note",
       "value": {
         "status": "open",
-        "comments": 3,
-        "latest": "More of a deck thad a treehouse, but this whole area is under construction to rebuild the playground. Needs to be rechecked after completion."
+        "comments": 5,
+        "latest": "Yes, it is complete. User eddp is correct, it is really more of an elevated deck than a tree house"
       },
       "unit": null,
       "epistemic": "REPORTED",
       "source": "osm-notes",
       "observed_at": "2023-10-18T18:44:07.000Z",
-      "observation_id": "obs_8db77310b6f420cee059",
+      "observation_id": "obs_372b934aa60016437d98",
       "apparatus": {
         "id": "OSM_NOTES",
         "opportunity": null,
@@ -75902,6 +75983,49 @@
           "sampling absence"
         ]
       }
+    },
+    {
+      "subject_id": "inaturalist-observations:record:419285566",
+      "form_id": "gform_ef8fc53d4ffb9d060094",
+      "atlas_address": "F02.1331213012",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.321542522,
+          33.7664700281
+        ]
+      },
+      "regime": "REPRESENTATIONAL",
+      "predicate": "ecology.inaturalist_observation",
+      "value": {
+        "scientific_name": "Brassica",
+        "common_name": "cabbages and mustards",
+        "iconic_taxon": "Plantae",
+        "quality_grade": "casual",
+        "captive": true,
+        "obscured": true,
+        "photos": 1
+      },
+      "unit": null,
+      "epistemic": "REPORTED",
+      "source": "inaturalist-observations",
+      "observed_at": "2026-12-08T16:31:46.000Z",
+      "observation_id": "obs_55138981ccd910b82ac1",
+      "apparatus": {
+        "id": "INATURALIST_OBSERVATION",
+        "opportunity": null,
+        "coverage": null,
+        "resolution": null,
+        "detection_threshold": null,
+        "classification_method": "community observation",
+        "expected_frequency": null,
+        "failure_modes": [
+          "observer bias",
+          "location obscuration",
+          "taxonomic disagreement",
+          "sampling absence"
+        ]
+      }
     }
   ],
   "events": [],
@@ -75937,6 +76061,22 @@
         "obs_dbd15534778094bbb1b0"
       ],
       "id": "poss_61b5854f3a25bb172bb1"
+    },
+    {
+      "kind": "POSSIBILITY",
+      "actor_id": "SERVICE",
+      "condition": "open map issue report",
+      "modality": "POSSIBLE",
+      "reachable": null,
+      "permitted": null,
+      "expected": true,
+      "risk": null,
+      "horizon": null,
+      "geographic_scope": "F02.1331213012",
+      "derived_from": [
+        "obs_372b934aa60016437d98"
+      ],
+      "id": "poss_6ff8a70882f81118e150"
     }
   ]
 }

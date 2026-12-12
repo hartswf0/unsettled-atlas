@@ -22,7 +22,8 @@
         "gform_838ac9915982b10984cf",
         "gform_8403c2e29985a9816585",
         "gform_3ba948e46ae075c15acd",
-        "gform_752b50b451a7c2304c1f"
+        "gform_752b50b451a7c2304c1f",
+        "gform_a19f059a5ec3f4a82a82"
       ],
       "atlas_addresses": [
         "F02.1331213032"
@@ -37,7 +38,7 @@
         "money.bank_branch"
       ],
       "first_observed_at": "2026-08-25T00:00:00.000Z",
-      "last_observed_at": "2026-12-04T00:00:00.000Z",
+      "last_observed_at": "2026-12-11T00:00:00.000Z",
       "geometry": {
         "type": "Point",
         "coordinates": [
@@ -10511,6 +10512,36 @@
       "identity_basis": [
         "legacy-signal:ecology.inaturalist_observation"
       ]
+    },
+    {
+      "id": "inaturalist-observations:record:419756171",
+      "form_ids": [
+        "gform_8c0bf04c173e0beb490c"
+      ],
+      "atlas_addresses": [
+        "F02.1331213032"
+      ],
+      "sources": [
+        "inaturalist-observations"
+      ],
+      "regimes": [
+        "REPRESENTATIONAL"
+      ],
+      "predicates": [
+        "ecology.inaturalist_observation"
+      ],
+      "first_observed_at": "2026-12-11T22:15:01.000Z",
+      "last_observed_at": "2026-12-11T22:15:01.000Z",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.2463243413,
+          33.7909897942
+        ]
+      },
+      "identity_basis": [
+        "legacy-signal:ecology.inaturalist_observation"
+      ]
     }
   ],
   "forms": [
@@ -20263,12 +20294,62 @@
         "source": "inaturalist-observations"
       },
       "id": "gform_cde0cecc2d83dfbabb15"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "fdic-locations:branch:1825",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.25930999417757,
+          33.84320300717056
+        ]
+      },
+      "atlas_address": "F02.1331213032",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:money.bank_branch",
+      "provenance": {
+        "source_signal_id": "sig_354e9ccf6c19c2831c03",
+        "source": "fdic-locations"
+      },
+      "id": "gform_a19f059a5ec3f4a82a82"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "inaturalist-observations:record:419756171",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.2463243413,
+          33.7909897942
+        ]
+      },
+      "atlas_address": "F02.1331213032",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:ecology.inaturalist_observation",
+      "provenance": {
+        "source_signal_id": "sig_1487e51abe71b1c56a7b",
+        "source": "inaturalist-observations"
+      },
+      "id": "gform_8c0bf04c173e0beb490c"
     }
   ],
   "current": [
     {
       "subject_id": "fdic-locations:branch:1825",
-      "form_id": "gform_752b50b451a7c2304c1f",
+      "form_id": "gform_a19f059a5ec3f4a82a82",
       "atlas_address": "F02.1331213032",
       "geometry": {
         "type": "Point",
@@ -20295,8 +20376,8 @@
       "unit": null,
       "epistemic": "REPORTED",
       "source": "fdic-locations",
-      "observed_at": "2026-12-04T00:00:00.000Z",
-      "observation_id": "obs_e6f9383ade6f3434fa48",
+      "observed_at": "2026-12-11T00:00:00.000Z",
+      "observation_id": "obs_625b2de40bd53edeeb5e",
       "apparatus": {
         "id": "FDIC_BANKFIND",
         "opportunity": null,
@@ -35416,6 +35497,49 @@
       "source": "inaturalist-observations",
       "observed_at": "2026-12-09T18:46:58.000Z",
       "observation_id": "obs_b3b0a573cd57e73331d2",
+      "apparatus": {
+        "id": "INATURALIST_OBSERVATION",
+        "opportunity": null,
+        "coverage": null,
+        "resolution": null,
+        "detection_threshold": null,
+        "classification_method": "community observation",
+        "expected_frequency": null,
+        "failure_modes": [
+          "observer bias",
+          "location obscuration",
+          "taxonomic disagreement",
+          "sampling absence"
+        ]
+      }
+    },
+    {
+      "subject_id": "inaturalist-observations:record:419756171",
+      "form_id": "gform_8c0bf04c173e0beb490c",
+      "atlas_address": "F02.1331213032",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.2463243413,
+          33.7909897942
+        ]
+      },
+      "regime": "REPRESENTATIONAL",
+      "predicate": "ecology.inaturalist_observation",
+      "value": {
+        "scientific_name": "Youngia japonica",
+        "common_name": "Oriental false hawksbeard",
+        "iconic_taxon": "Plantae",
+        "quality_grade": "research",
+        "captive": false,
+        "obscured": false,
+        "photos": 1
+      },
+      "unit": null,
+      "epistemic": "REPORTED",
+      "source": "inaturalist-observations",
+      "observed_at": "2026-12-11T22:15:01.000Z",
+      "observation_id": "obs_b7a41c1548c2e68a19a8",
       "apparatus": {
         "id": "INATURALIST_OBSERVATION",
         "opportunity": null,

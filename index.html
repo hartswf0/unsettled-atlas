@@ -77,6 +77,33 @@
       footer{align-items:start;flex-direction:column}
     }
     @media(prefers-reduced-motion:reduce){.place{transition:none}}
+
+    /* Field study. The original sixteen places keep their order. */
+    .study{border-block:2px solid var(--ink);padding:clamp(20px,3vw,34px) 0 0;scroll-margin-top:14px;min-width:0}
+    .study-head{display:grid;grid-template-columns:1.08fr 1fr;align-items:center;gap:clamp(16px,3vw,40px)}
+    .study h2{font:400 clamp(39px,5.1vw,63px)/.99 Georgia,serif;margin:7px 0 16px;letter-spacing:-.048em}
+    .study .story{font:400 clamp(18px,2.1vw,23px)/1.34 Georgia,serif;max-width:37ch;margin:0}
+    .study .hint{font-size:16px;max-width:49ch;line-height:1.45;color:#414d49;margin:12px 0 18px}
+    .study .actions,.study .related{display:flex;flex-wrap:wrap;gap:9px}
+    .study a{text-decoration-thickness:1px;text-underline-offset:4px}
+    .study .actions a{font:700 15px/1.25 Arial,sans-serif;display:flex;align-items:center;min-height:46px;padding:11px 15px;border:1px solid var(--ink);text-decoration:none}
+    .study .actions a:first-child{background:var(--ink);color:var(--paper)}
+    .study .actions a:hover,.study .actions a:focus-visible{color:var(--paper);background:var(--signal);border-color:var(--signal)}
+    .study figure{margin:0;min-width:0}
+    .study svg{display:block;width:100%;height:auto;background:#e5e6da}
+    .study figcaption{margin-top:8px;font-size:13px;line-height:1.4;color:#46544f}
+    .study .related{margin-top:22px;gap:0 20px;padding:10px 0;border-top:1px solid var(--ink);align-items:center}
+    .study .related+.related{margin-top:0;border-color:#a0a79c}
+    .study .related a{display:inline-flex;align-items:center;min-height:44px;color:#005d56;font-size:15px;font-weight:bold}
+    .study .related a:hover{color:var(--signal)}
+    .study .related strong{font:700 11px/1.5 Arial,sans-serif;text-transform:uppercase;letter-spacing:.11em;min-width:112px}
+    @media(max-width:810px){
+      .study-head{grid-template-columns:1fr}
+      .study figure{max-width:540px}
+      .study .related strong{flex-basis:100%;padding-top:6px}
+      .study .related{gap:0 17px}
+      .study .actions a{justify-content:center;flex:auto}
+    }
   </style>
 </head>
 <body>
@@ -87,7 +114,7 @@
         <h1>Unsettled Atlas</h1>
         <p class="premise">Places that make spatial arrangements enterable, testable, and available for reconstruction.</p>
       </div>
-      <p class="count">Fifteen current places</p>
+      <p class="count">Sixteen current places</p>
     </header>
 
     <main aria-label="Synthetic places">
@@ -233,6 +260,55 @@
         <span class="file">worldtext/index.html</span>
       </a>
     </main>
+
+
+    <section class="study" id="field-study" aria-labelledby="study-title">
+      <div class="study-head">
+        <div>
+          <p class="kicker">Field study &nbsp; / &nbsp; Perspectival Ground</p>
+          <h2 id="study-title">The Third Refusal</h2>
+          <p class="story">Three travelers stop at the same crossing. One wants to go to A. Two want to go to B. Why does the map build a road to A?</p>
+          <p class="hint">Swap the first two requests. Then send a fourth traveler to B. Compare the routes and change the rule that decides where the road goes.</p>
+          <div class="actions">
+            <a href="field-study/">Run the experiment &rarr;</a>
+            <a href="field-study/The-Third-Refusal.pdf">Read the PDF &middot; 8 pages</a>
+          </div>
+        </div>
+        <figure>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="-250 -595 1750 1190" role="img" aria-labelledby="drawing-title">
+          <title id="drawing-title">All three travelers stop at the same point. The dashed lines show two destinations, A and B.</title>
+          <path d="M809.7 -709.7L809.7 -643.1M809.7 -643.1L813 -573.1M813 -573.1L816.4 -486.5M816.4 -486.5L819.7 -403.2M819.7 -403.2L819.7 -323.2M819.7 -323.2L823 -239.9M823 -239.9L826.4 -159.9M826.4 -159.9L829.7 -76.6M829.7 -76.6L829.7 3.3M829.7 3.3L833 70M833 70L836.4 139.9M836.4 139.9L836.4 206.6M836.4 206.6L839.7 276.6M839.7 276.6L843 343.2M843 343.2L853 419.8M853 419.8L863 496.5M863 496.5L873 569.8M873 569.8L886.3 646.4M886.3 646.4L896.3 723.1" fill="none" stroke="#929b91" stroke-width="7"/><path d="M813 -573.1L883 -573.1M813 -573.1L883 -573.1M-499.8 -523.1L-423.2 -519.8M-423.2 -519.8L-343.2 -519.8M-343.2 -519.8L-266.6 -519.8M-266.6 -519.8L-186.6 -519.8M-186.6 -519.8L-106.6 -519.8M-106.6 -519.8L-30 -519.8M-30 -519.8L50 -519.8M50 -519.8L126.6 -516.5M126.6 -516.5L206.6 -516.5M206.6 -516.5L283.2 -516.5M283.2 -516.5L366.5 -529.8M366.5 -529.8L453.2 -539.8M453.2 -539.8L536.5 -553.1M536.5 -553.1L619.8 -563.1M619.8 -563.1L703.1 -576.5M703.1 -576.5L756.4 -576.5M756.4 -576.5L813 -573.1M883 -573.1L949.7 -573.1M883 -573.1L949.7 -573.1M949.7 -573.1L1019.6 -573.1M949.7 -573.1L1019.6 -573.1M1019.6 -573.1L1086.3 -573.1M1019.6 -573.1L1086.3 -573.1M1086.3 -573.1L1152.9 -573.1M1086.3 -573.1L1152.9 -573.1M1152.9 -573.1L1152.9 -656.4M1152.9 -656.4L1152.9 -739.7M1023 -739.7L1023 -656.4M1023 -656.4L1019.6 -573.1M646.4 -563.1L729.7 -566.5M729.7 -566.5L813 -573.1" fill="none" stroke="#a1a79a" stroke-width="5"/><path d="M829.7 3.3L746.4 3.3M1152.9 -573.1L1152.9 -483.2M1476.1 -569.8L1529.4 -566.5M1529.4 -566.5L1586.1 -559.8M1586.1 -559.8L1509.4 -563.1M1586.1 -559.8L1629.4 -556.5M1509.4 -563.1L1436.1 -566.5M1436.1 -566.5L1362.8 -566.5M1362.8 -566.5L1289.5 -569.8M1289.5 -569.8L1212.9 -573.1M1212.9 -573.1L1152.9 -573.1M1212.9 -573.1L1152.9 -573.1M1326.2 10L1269.5 6.7M1269.5 6.7L1209.6 3.3M1269.5 6.7L1346.2 -6.7M1209.6 3.3L1269.5 6.7M1209.6 3.3L1152.9 3.3M1152.9 3.3L1209.6 3.3M1152.9 3.3L1089.6 3.3M1346.2 -6.7L1426.1 -13.3M1426.1 -13.3L1502.8 -16.7M1502.8 -16.7L1576.1 -20M1502.8 -16.7L1509.4 -93.3M1576.1 -20L1646.1 -23.3M1646.1 -23.3L1639.4 56.6M1639.4 56.6L1632.7 136.6M1632.7 136.6L1629.4 216.6M1629.4 216.6L1622.7 296.6M1622.7 296.6L1616.1 376.5M1616.1 376.5L1609.4 456.5M1609.4 456.5L1606.1 536.5M1606.1 536.5L1599.4 616.4M1599.4 616.4L1592.8 696.4M1736 693.1L1742.7 616.4M1742.7 616.4L1749.4 536.5M1749.4 536.5L1756 459.8M1152.9 -483.2L1152.9 -399.9M1152.9 -399.9L1152.9 -319.9M1152.9 -319.9L1152.9 -239.9M1152.9 -239.9L1152.9 -159.9M1152.9 -159.9L1152.9 -76.6M1152.9 -76.6L1152.9 3.3M1089.6 3.3L1026.3 3.3M1026.3 3.3L1026.3 -76.6M1026.3 3.3L963 3.3M1026.3 -76.6L1026.3 -159.9M1026.3 -159.9L1023 -243.2M1023 -243.2L1023 -323.2M1023 -323.2L1023 -406.5M1023 -406.5L1019.6 -489.8M1019.6 -489.8L1019.6 -573.1M1049.6 763.1L1049.6 679.8M1049.6 679.8L1046.3 593.1M1046.3 593.1L1043 509.8M1043 509.8L1039.6 426.5M1039.6 426.5L1036.3 339.9M1036.3 339.9L1036.3 256.6M1036.3 256.6L1033 173.3M1033 173.3L1029.6 90M1029.6 90L1026.3 3.3M963 3.3L896.3 3.3M896.3 3.3L829.7 3.3M746.4 3.3L666.4 3.3M666.4 3.3L583.1 3.3M583.1 3.3L499.8 3.3M499.8 3.3L416.5 3.3M416.5 3.3L333.2 0M333.2 0L249.9 0M249.9 0L166.6 0M166.6 0L83.3 0M83.3 0L0 0M0 0L-83.3 0M-83.3 0L-163.3 0M-163.3 0L-246.6 0M-246.6 0L-329.9 0M-329.9 0L-413.2 0M-413.2 0L-496.5 -3.3M1196.2 763.1L1196.2 679.8M1196.2 679.8L1196.2 596.4M1196.2 596.4L1199.6 513.1M1199.6 513.1L1199.6 429.8M1199.6 429.8L1199.6 343.2M1199.6 343.2L1202.9 259.9M1202.9 259.9L1202.9 176.6M1202.9 176.6L1186.2 120M1186.2 120L1169.6 60M1169.6 60L1152.9 3.3M1446.1 699.7L1452.8 619.8M1452.8 619.8L1459.5 539.8M1459.5 539.8L1466.1 459.8M1466.1 459.8L1472.8 379.9M1472.8 379.9L1479.5 303.2M1479.5 303.2L1486.1 223.3M1486.1 223.3L1492.8 143.3M1492.8 143.3L1496.1 63.3M1496.1 63.3L1502.8 -16.7M1509.4 -93.3L1516.1 -173.3M1516.1 -173.3L1542.8 -223.3M1542.8 -223.3L1569.4 -273.2M1569.4 -273.2L1596.1 -323.2M1596.1 -323.2L1592.8 -403.2M1592.8 -403.2L1589.4 -483.2M1589.4 -483.2L1586.1 -559.8M1629.4 -556.5L1676.1 -553.1" fill="none" stroke="#b7b9ac" stroke-width="4"/><path d="M1212.9 -573.1L1206.2 -653.1M1269.5 6.7L1259.5 -83.3M1279.5 716.4L1289.5 639.8M1289.5 639.8L1302.9 566.5M1302.9 566.5L1316.2 489.8M1316.2 489.8L1309.5 409.9M1309.5 409.9L1299.5 329.9M1299.5 329.9L1292.9 246.6M1292.9 246.6L1286.2 166.6M1286.2 166.6L1276.2 86.6M1276.2 86.6L1269.5 6.7M1259.5 -83.3L1252.9 -163.3M1252.9 -163.3L1246.2 -246.6M1246.2 -246.6L1236.2 -326.5M1236.2 -326.5L1229.6 -406.5M1229.6 -406.5L1222.9 -486.5M1222.9 -486.5L1212.9 -573.1M1206.2 -653.1L1199.6 -729.7" fill="none" stroke="#aaa99a" stroke-width="3"/>
+          <g fill="none" stroke="#a13c21" stroke-width="9" stroke-dasharray="22 17">
+            <path d="M583 3L1153 -400 M583 3L1040 426"/>
+          </g>
+          <path d="M0 0H333L416 3H583" stroke="#006b64" stroke-width="17" fill="none"/>
+          <g fill="#f1eee4" stroke="#a13c21" stroke-width="7"><circle cx="583" cy="3" r="82"/><circle cx="583" cy="3" r="54"/><circle cx="583" cy="3" r="25"/></g>
+          <g fill="#172927"><circle r="23"/><circle cx="1153" cy="-400" r="62"/><circle cx="1040" cy="426" r="62"/></g>
+          <g text-anchor="middle" font-family="Arial, sans-serif" font-size="60" font-weight="700" fill="#fffdf5">
+           <text x="1153" y="-379">A</text><text x="1040" y="448">B</text>
+           <text x="0" y="-67" fill="#172927">Start</text><text x="583" y="174" fill="#95331b">Stop</text>
+          </g>
+        </svg>
+          <figcaption>Solid line &middot; shared route. Dashed lines &middot; requested destinations.<br>Atlanta simulation &middot; <a href="https://www.openstreetmap.org/copyright">&copy; OpenStreetMap contributors</a></figcaption>
+        </figure>
+      </div>
+      <nav class="related" aria-label="Explore the field study">
+        <strong>Explore</strong>
+        <a href="perspectival-ground.build.html">Perspectival Ground</a>
+        <a href="field-study/#queue">The pump test</a>
+        <a href="abyssinian-highlands/web/ahiya.html">Ahiya</a>
+        <a href="pivot-atlas/web2/">Pivot Atlas</a>
+        <a href="field-study/#year">114 repositories</a>
+      </nav>
+      <nav class="related" aria-label="Related projects">
+        <strong>Related work</strong>
+        <a href="https://hartswf0.github.io/in-other-worlds/">In Other Worlds</a>
+        <a href="https://hartswf0.github.io/bolas/">Bolas</a>
+        <a href="https://hartswf0.github.io/cineosis-lab/">Cineosis Lab</a>
+        <a href="https://hartswf0.github.io/operation-describe/">Operation Describe</a>
+        <a href="https://hartswf0.github.io/gob/worldtext-prompt-operator.html">Worldtext Prompt Operator</a>
+      </nav>
+    </section>
 
     <footer>
       <p>Created independently by Watson Hartsoe in connection with Spatial Scholarship Field School 2026: “Spatial Technologies in the Normal City.”</p>

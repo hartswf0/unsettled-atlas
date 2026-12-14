@@ -1,29 +1,22 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Third Refusal · Unsettled Atlas</title>
-<meta name="description" content="Swap two requests on a map of Atlanta. See which road the simulation builds, then change its rule. An interactive study of Perspectival Ground and Ahiya.">
-<meta name="theme-color" content="#f4f1e7">
-<style>
-:root{--paper:#f4f1e7;--ink:#182827;--rust:#a5371d;--blue:#016964;--sub:#465653;--fine:#c5c7ba;--white:#fffdf5;--mono:ui-monospace,Consolas,'Liberation Mono',monospace}
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf8f2">
+<title>Somebody else’s road · Unsettled Atlas</title>
+<meta name="description" content="How two failed trips across a map of Atlanta help build a road to somebody else’s pin. An essay and a replay from Perspectival Ground.">
+<style>:root{--paper:#f4f1e7;--ink:#182827;--rust:#a5371d;--blue:#016964;--sub:#465653;--fine:#c5c7ba;--white:#fffdf5;--mono:ui-monospace,Consolas,'Liberation Mono',monospace}
 *{box-sizing:border-box}
 html{color:var(--ink);background:var(--paper);font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;scroll-padding-top:18px}
 body{margin:0 auto;max-width:1160px;padding:0 clamp(16px,4vw,56px) 58px}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 a:hover{color:var(--rust)}
 header,nav,.line,.row,.control,.pair h3,.navigate{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
-header,.line,.pair h3{justify-content:space-between}
-header{padding:17px 0;border-bottom:2px solid}
 nav a{display:inline-block;padding:6px 0}
 small,nav,.caps,th,.tag,.foot{font: bold 12px/1.45 var(--mono);letter-spacing:.065em;text-transform:uppercase}
 .tag{color:var(--rust)}
-h1,h2,.intro,.dek,blockquote{font-family:Georgia,'Times New Roman',serif;font-weight:400}
-h1{font-size:clamp(43px,7vw,84px);line-height:.99;letter-spacing:-.054em;margin:14px 0 12px}
-h2{font-size:clamp(33px,4.4vw,54px);line-height:1.06;letter-spacing:-.04em;margin:9px 0 16px}
 h3{font-size:18px;margin:0}
 p,li{font-size:17px;line-height:1.55;color:var(--sub);max-width:76ch;margin:10px 0}
-.intro,.dek{font-size:clamp(20px,2.15vw,26px);line-height:1.34;max-width:70ch;color:var(--ink);margin:12px 0 21px}
-.dek{max-width:61ch}
-main>section{padding:28px 0 38px;border-bottom:2px solid}
-main>section+section{padding-top:43px}
 button,select,input{appearance:auto;background:var(--white);color:var(--ink);font:600 15px Arial,sans-serif;min-height:44px;border:1px solid var(--ink);border-radius:3px;padding:9px 13px;max-width:100%;cursor:pointer}
 button:hover,button[aria-pressed=true],button.primary{background:var(--ink);color:var(--white)}
 button:disabled{opacity:.37;cursor:default}
@@ -60,12 +53,7 @@ code{font: .93em var(--mono);overflow-wrap:anywhere}
 .pump svg{max-height:280px}
 .flex{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;margin:10px 0}
 a.jump{color:var(--blue);font-weight:bold}
-.quote{font:italic clamp(19px,2vw,25px)/1.4 Georgia,serif;color:var(--rust);margin:14px 0 10px}
-.article{display:grid;grid-template-columns:1fr 1fr;gap:25px 36px;margin-top:26px}
-.article>div{border-top:1px solid; padding-top:12px}
-.article p{font-size:16px}
 .foot{font-size:11px;letter-spacing:.04em;font-weight:400;color:var(--sub);margin-top:16px}
-footer{padding-top:14px}
 table{width:100%;border-collapse:collapse;font:15px/1.25 var(--mono);font-variant-numeric:tabular-nums}
 th,td{text-align:right;border-bottom:1px solid var(--fine);padding:12px 6px;white-space:nowrap}
 th{background:var(--paper);border-bottom:2px solid}
@@ -81,13 +69,12 @@ td.selected{color:var(--blue);font-weight:bold}
 .faint{color:var(--sub)}
 @media(max-width:760px){
  .pair{gap:8px}.pair h3{font-size:15px;gap:6px}.pair h3 span{font-size:14px}
- .article,.measures{grid-template-columns:1fr;gap:20px}
  .chrome{grid-template-columns:1fr auto}.chrome input{grid-column:1/-1}
  .sparkcell,.datecell{display:none}
  th{font-size:10px;letter-spacing:0}td:first-child{font-size:14px}td{font-size:13px}
  td,th{padding:11px 4px}
  button,select,.control button{padding:8px 10px;font-size:14px}
- select{font-size:16px;max-width:100%} header{gap:3px;padding:12px 0 7px} nav{gap:12px}nav,.caps,small{font-size:11px}
+ select{font-size:16px;max-width:100%}
  .case p,.case p strong{font-size:14px}
  .row{gap:8px}.control{gap:6px}
 }
@@ -95,31 +82,23 @@ td.selected{color:var(--blue);font-weight:bold}
  .pair{grid-template-columns:1fr;gap:8px;margin:10px 0}
  .case p{min-height:0;margin-top:5px}.case h3{padding:7px 0 5px}
  .intro{font-size:19px;margin-bottom:14px}.key{font-size:11px;gap:4px 12px}
- .readout{margin:12px 0;padding:11px 12px}main>section{padding:20px 0 28px}
  .view svg{max-height:218px}.view{background:#e7e6d8}
  .acct{display:none}#results.acct{display:table}#results.acct .acct{display:table-cell}#results.acct td:nth-child(4),#results.acct th:nth-child(4){display:none}.chrome select{min-width:0;width:100%}
 }
 @media(max-width:390px){#play{min-width:46px}.control button{font-size:13px;padding:6px 8px}.control{gap:5px}.key i{width:16px} .caps{letter-spacing:.025em}}
-@media print{button,input,select,.chrome,nav{display:none!important}body{padding:0}section{break-before:page}main>section:first-child{break-before:auto}body,svg{print-color-adjust:exact}tr,.case,.article>div{break-inside:avoid}.pair{grid-template-columns:1fr 1fr}}
 
-header .caps a{text-decoration:none}
-header nav a,.guide a,footer a{min-height:44px;display:inline-flex;align-items:center}
-.guide{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:10px;font-weight:700;font-size:16px;color:var(--blue)}
 .call{font:bold 16px/1.4 Arial,sans-serif}
 .control{position:sticky;top:0;z-index:8;background:var(--paper);padding:7px 0 10px}
 #methods,#rules,#road,#read,#queue,#year{scroll-margin-top:16px}
 #rules{border-top:1px solid var(--fine);padding-top:12px}
 .history{padding:12px 0 8px;margin-bottom:8px;border-top:1px solid var(--fine)}
 .history ol{margin:5px 0;padding-left:28px}.history li{font-size:15px}
-details p{max-width:79ch}
 #links a,summary,select{font-size:16px}
 #road .intro{max-width:65ch;margin-bottom:10px}
 #road .tag a{color:inherit}
 #explain{margin-top:14px}
-.study-note{max-width:78ch}
 .guide a:hover{color:var(--rust)}
 @media(max-width:600px){
- header nav{gap:0 15px;font-size:12px}header{padding-bottom:0}
  .control{gap:6px;padding:6px 0}
  .control button{padding:7px 9px}
  .control input[type=range]{min-width:40px}
@@ -134,29 +113,227 @@ details p{max-width:79ch}
  .flex select{width:100%}.flex{gap:8px 10px}
 }
 @media(max-width:360px){.control #time{order:5;flex-basis:100%;height:32px;min-height:32px}.control #end{margin-left:auto}}
-@media print{.control{display:none}}
-</style></head>
+/* One reading column, with the experiments available at their own addresses. */
+html{background:#faf8f2;color:#211f1c;-webkit-text-size-adjust:100%}
+body{max-width:none;padding:0 0 max(44px,env(safe-area-inset-bottom));margin:0}
+body>header,main>.leaf,main>article,body>footer{width:min(100% - 40px,38rem);margin:0 auto}
+header,footer{border:0;display:flex;gap:1em;align-items:center;justify-content:space-between;padding:20px 0}
+header a,footer a,figcaption a,.end a,main .leaf a{color:#24534e;text-underline-offset:4px;text-decoration-thickness:1px}
+header a,footer a,.end a{display:inline-flex;align-items:center;min-height:44px;font:16px/1.4 Arial,sans-serif}
+header a{text-decoration:none}
+header a:hover{text-decoration:underline}
+header a:hover,footer a:hover,article a:hover{color:var(--rust)}
+header a:first-child:before{content:'←';margin-right:8px}
+:focus-visible{outline:3px solid #b94e14;outline-offset:3px}
+main>section.leaf{padding-top:12px;border:0}
+main>section.wide{width:min(100% - 36px,60rem)}
+main [hidden],[hidden]{display:none!important}
+main h1,main>.leaf h2{font:400 clamp(31px,5.2vw,46px)/1.13 Georgia,'Times New Roman',serif;letter-spacing:-.035em;margin:0 0 .72em;color:#211f1c}
+#story{padding-top:clamp(8px,3.3vh,32px)}
+main>article p,main .prose p{font:400 clamp(20px,1.2vw + 10px,22px)/1.57 Georgia,'Times New Roman',serif;max-width:none;color:#211f1c;margin:0 0 .88em;hyphens:manual;text-wrap:pretty;orphans:2;widows:2}
+main>article p a,main .prose p a{text-decoration-color:#72938d;text-underline-offset:.18em}
+#continue{scroll-margin-top:28px}
+#story .space{margin-top:1.45em}
+#story h1+div{font-size:inherit}
+figure.trip{max-width:34rem;margin:1.65em auto 1.9em;position:relative}
+.plate{position:relative}
+.plate svg{display:block;width:100%;height:auto;overflow:hidden}
+.plate .street{opacity:.53}
+.plate .letters{font:600 72px Arial,sans-serif;paint-order:stroke;stroke:#faf8f2;stroke-width:22px;stroke-linejoin:round}
+.plate .trace{stroke-dashoffset:0}
+.plate .draw{stroke-dasharray:1;animation:travel 1.08s ease-in-out both}
+@keyframes travel{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.plate .draw{animation:none}}
+.trip figcaption{color:#283432;font:16px/1.42 Arial,Helvetica,sans-serif}
+.trip .act{display:flex;justify-content:space-between;align-items:center;gap:3px 18px;margin-top:10px;flex-wrap:wrap}
+.trip .act button,.textbutton{background:none;color:#14564e;padding:5px 0;min-height:44px;border:none;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;font:600 16px/1.35 Arial,sans-serif;text-align:left;cursor:pointer}
+.trip .act button:hover,.textbutton:hover{color:#963417;background:none}
+.trip .act button:focus-visible,.textbutton:focus-visible{outline-offset:2px}
+.trip .credit{display:block;margin-top:6px;color:#5a625e;font:13px/1.4 Arial,sans-serif}
+.trip .credit a{color:inherit}
+.trip .status{margin:3px 0;min-height:2.9em;max-width:32em;text-wrap:pretty}
+.trip .act .subtle{font-weight:400}
+.trip .act button[disabled]{opacity:.45}
+#story .end{margin:2.5em 0 0;padding-top:10px;border-top:1px solid #ccc7ba;display:flex;flex-wrap:wrap;column-gap:1.55em}
+.end a{align-items:center}
+main .leaf .description{color:var(--sub);font:17px/1.52 Arial,sans-serif;max-width:37rem}
+.leaf h3{margin:1.6em 0 .6em}
+.leaf .pair h3{margin:0}
+.leaf summary{font-weight:400}
+.leaf nav{margin-top:16px;gap:2px 18px;text-transform:none;font:16px/1.38 Arial,sans-serif;letter-spacing:0}
+.leaf nav a{display:inline-flex;align-items:center;min-height:44px}
+.leaf .prose h3{font:400 26px/1.3 Georgia,serif}
+.leaf button,.leaf input,.leaf select{min-height:44px}
+#backmatter{border-top:1px solid #ccc7ba;margin-top:1.2em;justify-content:flex-start;flex-wrap:wrap;gap:6px 22px}
+#road .control{position:static;background:transparent}
+#road #moment,#year #number{font:16px/1.4 Arial,sans-serif;letter-spacing:0;text-transform:none}
+#road .key{font-family:Arial,sans-serif;font-size:14px}
+#road .view,#road .view svg{background:#f1f0e7}
+#road .view{border:0}
+#road #explain{padding:0;margin:1em 0;background:none;border:0;font:19px/1.45 Georgia,serif;color:#211f1c}
+#road #rules h3{margin-top:6px}
+#road h2{margin-bottom:14px}
+#read li,#notes li{margin:.5em 0}
+#year .chrome{margin-bottom:0}
+#ledger{margin-top:16px}
+#ledger tr{border-bottom:1px solid #d1cfc3}
+#ledger td,#ledger th{font:16px/1.4 Arial,sans-serif;white-space:normal;text-align:left;background:transparent;vertical-align:top;padding:11px 5px}
+#ledger th{font-weight:bold;letter-spacing:0;text-transform:none}
+#ledger td:last-child{text-align:right}
+#ledger th:last-child{text-align:right}
+#notes small{font:15px/1.52 Arial,sans-serif;letter-spacing:0;text-transform:none;color:var(--sub)}
+#notes nav{border-top:1px solid #ccc7ba;padding-top:8px}
+#queue .pump{border:0;background:transparent}
+#queue .quote{color:#4b4638}
+#queue .readout{background:transparent;border:0;padding:0;font:17px/1.5 Arial,sans-serif}
+@media(max-width:600px){
+ body>header,main>article,main>section.leaf,body>footer{width:calc(100% - 36px)}
+ header{padding:8px 0}#story{padding-top:12px}
+ header a{font-size:15px}article h1{margin:0 0 .66em}
+ main>article p,main .prose p{font-size:clamp(19px,5.2vw,21px);line-height:1.51}
+ #road .control{gap:6px}
+ #road .control #time{order:4;flex-basis:100%;min-height:26px}
+ #road .control button{font-size:14px;min-width:38px;padding:8px}
+ #road #end{margin-left:auto;font-size:14px}
+ .trip .status{min-height:4.25em}
+ .trip .act{justify-content:flex-start}
+ #road .view svg text{font-size:72px}
+ #ledger td,#ledger th{font-size:15px}
+ #year select{max-width:100%}
+}
+@media(max-width:355px){
+ body>header,main>article,main>section.leaf,body>footer{width:calc(100% - 30px)}
+ h1{font-size:28px}.trip .act{gap:0 14px}
+ #results td:first-child{max-width:34vw}.trip .act button{font-size:15px}
+}
+@media print{
+ html{background:white}#story .end,header,footer,button,.trip .act{display:none!important}
+ #story{width:100%;max-width:35rem;padding:0}#story p{font-size:13pt;line-height:1.44}
+ #story h1{font-size:25pt}#story figure{break-inside:avoid;width:76%}
+ #story .status{min-height:0}
+}
+#story .end{font:16px/1.4 Arial,sans-serif;text-transform:none;letter-spacing:0}
+#trip .plate svg{cursor:pointer}
+#trip .plate{touch-action:manipulation}
+#read summary{font-size:17px}
+#year .chrome{grid-template-columns:minmax(0,1fr) auto auto}
+@media(max-width:760px){#year .chrome{grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:600px){#road .view svg{max-height:250px}}
+
+main .leaf .line{justify-content:space-between}
+main [tabindex="-1"]:focus{outline:none}
+#after{scroll-margin-top:2em}
+#story p:first-of-type i a{color:inherit}
+</style>
+</head>
 <body>
-<header><div class="caps"><a href="../#field-study">← Unsettled Atlas</a></div><nav aria-label="Study sections"><a href="#road">Crossing</a><a href="#queue">Pump</a><a href="#read">Reading</a><a href="#year">Repos</a><a href="The-Third-Refusal.pdf">PDF ↗</a></nav></header>
-<noscript><p>To run the tests, enable JavaScript or <a href="The-Third-Refusal.pdf">read the illustrated results</a>.</p></noscript>
+<noscript><p class="sub" style="margin:1em auto;padding-inline:18px">The essay is readable without JavaScript. The <a href="The-Third-Refusal.pdf">PDF includes the map</a>. Enable JavaScript to run the experiments.</p></noscript>
+<header>
+  <a id="back" href="../#field-study">Unsettled Atlas</a>
+  <a href="The-Third-Refusal.pdf">Read as PDF</a>
+</header>
 <main>
-<section id="road">
-<div class="tag">01 &nbsp; / &nbsp; Atlanta · <a href="../perspectival-ground.build.html">Perspectival Ground</a></div>
-<h1>The Third Refusal</h1>
-<p class="intro">One traveler wants A. Two want B. All three stop at the same crossing. Swap the first two requests and watch where the map builds a road.</p>
+  <article id="story" data-leaf>
+    <h1>Somebody else’s road</h1>
+    <p>When you get stuck in <i><a href="../perspectival-ground.build.html">Perspectival Ground</a></i>, leave your thumb off the glass for a moment. The little figure hits the end of the route, rocks back, then leans into it again. A line of red dashes goes on without you, all the way to the pin you dropped on the map of Atlanta.</p>
+    <p>A <a href="https://github.com/hartswf0/unsettled-atlas/blob/c2c639d085bbeb6caca3d5a0c2886b33ebdf5df4/pg/move.js#L301-L320">note in the game’s code</a> tells the camera how much of the city to fit on the screen. It needs room for “what you reached, what you wanted, and the exact amount of nothing in between.”</p>
+    <p>Seven lines above that note, the game sends a record of your trip to its road builder. The record says where you stopped. It leaves out what you wanted.</p>
+    <div id="continue"><p>A path worn across a lawn tells you where people have managed to go. In this game you can wear a path by failing to get through. Each time you get stuck you leave what the game calls a bruise. Three bruises in one spot can open a road across the gap.</p>
+    <p>Even when you play alone, you have company. The game supplies a few extras so that if you draw a shortcut, there’s somebody around to take it. An extra can get stuck too. When that happens, the road builder gets both ends of the red line.</p>
+    <p>Here’s what that small courtesy buys the extra.</p></div>
+    <div class="space"><p>On a fresh copy of the map, you and the extra start at the same spot, both using the game’s wheelchair setting. Your pin lies to the southeast, the extra’s to the northeast.</p>
+    <p>Twice you try to reach yours. Twice the route gives out at the same corner. Along comes the extra and gets stuck there once.</p>
+    <p>The road builder now has three bruises and one address.</p></div>
+    <p>On your next try, the map sends you up to the extra’s pin first. Then it brings you all the way back down the other side. After more than two kilometers, you pull up almost exactly level with your destination, 160 meters too far east.</p>
+    <figure class="trip" id="trip">
+      <div class="plate" id="routePic"></div>
+      <figcaption>
+        <div id="figureButtons" class="act" hidden><button id="replay">Replay the trips</button><button id="other" class="subtle">Keep my pin too</button></div>
+        <div class="status" id="caption" aria-live="polite">The long way around takes 2,118 meters. The direct route takes 1,206.</div>
+        <span class="credit">Atlanta simulation · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></span>
+      </figcaption>
+    </figure>
+    <div id="after"><p>Give the road builder the same information the camera had. This time the new road runs straight from the corner to your pin. You get there in a little over a kilometer.</p>
+    <p>But suppose the extra gets to the corner a moment before you do. The game still saves everybody’s pin. You’re back on the long road.</p></div>
+    <p>The road builder keeps the first address it gets at that corner. After that it just counts. The extra supplies the direction. You supply two-thirds of the demand.</p>
+    <p>“We couldn’t get through here” is something the two of you could honestly say. By the time the next traveler comes along, the road has taken a small liberty with the word <i>we</i>. “We wanted to go that way.”</p>
+    <p>Imagine being able to touch a road and run it backward. First the pavement lifts. Then the trips play again, each with its own pin. For a few seconds you can see the people who helped build the road trying to go somewhere else.</p>
+    <p>The <a href="https://github.com/hartswf0/unsettled-atlas/blob/c2c639d085bbeb6caca3d5a0c2886b33ebdf5df4/pg/traces.js#L1-L24">file that builds these roads</a> begins, “The city was planned by somebody who is not here.”</p>
+    <p>The first time through, it sounds like a remark about Atlanta.</p>
+    <p>Then you get your road and close the tab.</p>
+    <nav class="end" aria-label="After the essay">
+     <a href="#read">What a film would miss</a>
+     <a href="#queue">A place in line</a>
+     <a href="#notes">Notes and sources</a>
+    </nav>
+  </article>
+  <section id="notes" class="leaf" data-leaf>
+    <h2>How the road got there</h2>
+    <p>These are staged trips on a copy of the Atlanta map from <a href="../perspectival-ground.build.html">Perspectival Ground</a>. The extra’s pin is northeast of the stop. Yours is southeast. Each row starts with a fresh map. You make the fourth trip in all three.</p>
+    <table id="ledger" aria-label="Three versions of your next trip">
+      <thead><tr><th>Who goes first</th><th>Pins sent to the road builder</th><th>Your next trip</th></tr></thead>
+      <tbody><tr><td>You</td><td>Only the extra’s</td><td>2,118 m<br>160 m short</td></tr><tr><td>You</td><td>Both</td><td>1,206 m<br>You arrive</td></tr><tr><td>The extra</td><td>Both</td><td>2,118 m<br>160 m short</td></tr></tbody>
+    </table>
+    <p>The first two rows show what happens when the road builder gets your destination too. The last two keep all the pins and change who arrives first. <a href="#trip">Return to the map</a>.</p>
+    <p>The opening draws on the camera directions in <a href="https://github.com/hartswf0/unsettled-atlas/blob/c2c639d085bbeb6caca3d5a0c2886b33ebdf5df4/pg/move.js#L301-L330">move.js</a>. Compare the call on line 302 with <a href="https://github.com/hartswf0/unsettled-atlas/blob/c2c639d085bbeb6caca3d5a0c2886b33ebdf5df4/pg/travellers.js#L121">the extra’s on line 121</a>. The extra sends two more numbers, the coordinates of its destination. <a href="https://github.com/hartswf0/unsettled-atlas/blob/c2c639d085bbeb6caca3d5a0c2886b33ebdf5df4/pg/state.js#L99-L112">The counter</a> keeps the first destination it receives. The closing quotation comes from <a href="https://github.com/hartswf0/unsettled-atlas/blob/c2c639d085bbeb6caca3d5a0c2886b33ebdf5df4/pg/traces.js#L1-L24">the file that builds the road</a>.</p>
+    <p>This test uses the original <a href="https://github.com/hartswf0/unsettled-atlas/blob/c2c639d085bbeb6caca3d5a0c2886b33ebdf5df4/pg/graph.js#L388">route finder</a> and <a href="https://github.com/hartswf0/unsettled-atlas/blob/c2c639d085bbeb6caca3d5a0c2886b33ebdf5df4/pg/beings.js#L105-L129">wheelchair setting</a>. It omits dice and turn limits. The game estimates widths and curbs from street types. The trips tell us how the game works. They cannot tell us which Atlanta streets are accessible.</p>
+    <button id="storydata" class="textbutton">Download the three runs as JSON</button>
+    <nav aria-label="Other material"><a href="#road">Compare two maps</a><a href="#read">What a film would miss</a><a href="#queue">A place in line</a><a href="#year">114 repositories</a></nav>
+    <p><small>Game and Atlas by Watson Hartsoe. <a href="https://github.com/hartswf0/unsettled-atlas">Source code</a> under the MIT license. Street data <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors, ODbL 1.0</a>.</small></p>
+  </section>
+  <section id="queue" class="leaf" data-leaf>
+    <h2>A place in line</h2>
+    <div class="prose">
+      <p>Nine yellow cans stand beside a water pump. Nobody’s in the picture. It takes almost no effort to supply nine people, each with a claim on a little of the morning.</p>
+      <p>In <a href="../abyssinian-highlands/web/ahiya.html">Ahiya</a>, the instructions for building this scene say that the cans stand in the order they arrived. You can reverse those words, rebuild the scene and find every can exactly where you left it.</p>
+      <p>At first that seems like proof that the rule did nothing. But why should the cans move? If two people waiting at a pump agree to trade places, they can leave their cans on the ground. What changes is who gets the next turn.</p>
+    </div>
+    <div class="pump" id="pump"></div>
+    <p class="quote" id="sentence"></p>
+    <div class="flex"><button id="change">Reverse the written order</button><button id="undo">Restore</button></div>
+    <div class="flex"><label for="spacing">Spacing <span id="cm"></span></label><input id="spacing" type="range" min="15" max="65" step="5" value="60"></div>
+    <div class="readout" aria-live="polite" id="count"></div>
+    <div class="prose">
+      <p>The <a href="https://github.com/hartswf0/unsettled-atlas/blob/c2c639d085bbeb6caca3d5a0c2886b33ebdf5df4/abyssinian-highlands/web/ahiya.html#L75-L76">few lines that place the cans</a> read the spacing and the number nine. They never read the sentence. There are no arrival times, and the scene ends before anyone draws water.</p>
+      <p>Near the bottom of <a href="https://github.com/hartswf0/unsettled-atlas/blob/c2c639d085bbeb6caca3d5a0c2886b33ebdf5df4/abyssinian-highlands/web/worldtext.json">the file that describes the scene</a> there’s a note about a second pipe. It says that “the archive’s cooling water runs past the public tap.”</p>
+      <p>How long has the archive been getting water while these nine people wait?</p>
+    </div>
+    <p class="sub">The pump and the archive are fictional. Their setting uses measured terrain in the Simien Mountains. The diagram uses the original placement code. The arc marks three meters from the standpipe.</p>
+  </section>
+  <section id="read" class="leaf" data-leaf>
+   <h2>What a film would miss</h2>
+   <div class="prose">
+    <p>A camera trained on that corner in Atlanta would have a dull assignment. The same stretch of street, three times. Each trip ends at the same spot. Cut two of the takes and the remaining one looks like a perfectly fair account of the afternoon.</p>
+    <p>It would be a very bad cut. The other two takes are what paid for the road.</p>
+    <p>In <a href="https://hartswf0.github.io/cineosis-lab/lab/videotext-studio.html">Cineosis Lab</a> a few words of a poem can hold a shot. Give the words <i>to get through here</i> all three takes. Leave the pins in the frame. Each time the figure stops, let the shot run long enough to see which way the red dashes go.</p>
+    <p>There’s a moon jelly in <a href="https://hartswf0.github.io/bolas/cities/">Bolas</a> that answers the music a beat late. You can switch off the delay and find out how much of the animal’s personality lived in that beat. On the Atlanta map the equivalent is to let the extra arrive a little earlier. The edit survives as a street.</p>
+    <p>The experiment <a href="https://hartswf0.github.io/in-other-worlds/experiments/speech-acts.html">Four ways to say it</a> in <i>In Other Worlds</i> gives a room a door. “The door is open” can be a report, a proposal, a command or a supposition. In Atlanta, nobody issues a command. Enough reports of failure put the construction crew to work.</p>
+    <p>That’s one way to read <a href="https://hartswf0.github.io/operation-describe/">Operation Describe</a> from inside the Atlas. A picture holds the distance between the two pins. A film can give you back the order of arrival. The next trip tells you whose description of the street you now have to live with.</p>
+   </div>
+   <details><summary>Imagetext, videotext and worldtext</summary>
+    <nav aria-label="Readings"><a href="https://github.com/hartswf0/operation-describe/blob/main/PAPERS/imagetext-to-worldtext-clean.md">Hartsoe and Bolter</a><a href="https://hartswf0.github.io/cineosis-lab/lab/videotext.html">Videotext</a><a href="https://github.com/hartswf0/operation-describe/blob/main/worldtext/concepts/concept-worldtext.md">Worldtext</a><a href="https://github.com/hartswf0/operation-describe/blob/main/worldtext/syntheses/synthetic-place-theory.md">Synthetic Place Theory</a><a href="https://github.com/hartswf0/operation-describe/blob/main/worldtext/syntheses/operative-ethnography.md">Operative ethnography</a><a href="https://hartswf0.github.io/gob/worldtext-prompt-operator.html">Worldtext Prompt Operator</a></nav>
+   </details>
+   <details><summary>Other experiments</summary>
+    <nav aria-label="Experiments"><a href="https://hartswf0.github.io/in-other-worlds/experiments/forking-histories.html">Six histories</a><a href="https://hartswf0.github.io/bolas/paeleo/handmade/">PAE-02</a><a href="https://hartswf0.github.io/cineosis-lab/periodic-table.html">Cineosis periodic table</a><a href="https://hartswf0.github.io/terrarium/">Terrarium</a><a href="https://hartswf0.github.io/of-for/">OF/FOR</a><a href="https://hartswf0.github.io/in-other-worlds/legomorph/beacon/300/slipway.html">Slipway</a><a href="https://hartswf0.github.io/tractor-dce-gyo/butter-versions.html">Hand Butter</a><a href="https://hartswf0.github.io/in-other-worlds/desk/">Field Desk</a><a href="https://hartswf0.github.io/in-other-worlds/legomorph/worlds/">LegoMorph</a></nav>
+   </details>
+   <details><summary>Other places in the Atlas</summary><nav aria-label="Places"><a href="../soft-cadastre/">Soft Cadastre</a><a href="../living-mapmaker.html">Living Mapmaker</a><a href="../cm4.html">Common Ground IV</a><a href="../worldtext/">Worldtext</a><a href="../pivot-atlas/web2/">Glyph Observatory</a><a href="../pivot-atlas/web3/">Pivot World</a><a href="../geonosis.html">Geonosis</a></nav></details>
+  </section>
+  <section id="road" class="leaf wide" data-leaf>
+<h2>The third refusal</h2>
+<p class="description">Here both maps keep every pin. A marks the extra’s destination. B marks yours. In the first run the extra goes first. In the second you do. After three attempts, the next trip is always yours.</p>
 <div class="control"><button id="play" class="primary">Play</button><button id="prev" aria-label="Previous step">−</button><input type="range" id="time" aria-label="Step through the crossings" min="0" max="4" step="1" value="2"><button id="next" aria-label="Next step">+</button><button id="end">Fourth trip</button></div>
 <div class="line"><div class="caps" id="moment"></div><div class="key"><span><i></i>Route</span><span><i class="dash"></i>Gap</span><span><i class="circle"></i>Stop</span></div></div>
 <div class="pair">
-<div class="case"><h3>A goes first <span id="order0"></span></h3><div id="map0" class="view"></div><p id="result0"></p></div>
-<div class="case"><h3>B goes first <span id="order1"></span></h3><div id="map1" class="view"></div><p id="result1"></p></div>
+<div class="case"><h3>Extra first <span id="order0"></span></h3><div id="map0" class="view"></div><p id="result0"></p></div>
+<div class="case"><h3>You first <span id="order1"></span></h3><div id="map1" class="view"></div><p id="result1"></p></div>
 </div>
 <div id="explain" class="readout" aria-live="polite"></div>
-<div id="rules"><h3>Change the rule</h3><p class="sub">The game counts failed trips at the same stop. The alternative counts them only when the destinations also match. Choose a rule to compare the fourth trip to B.</p>
+<div id="rules"><h3>What if each pin had its own count?</h3><p class="sub">The game groups trips by where they end. Try requiring a match at both ends of the gap.</p>
 <div class="flex"><label for="law">Group trips by</label><select id="law"><option value="site">Stop · game rule</option><option value="target">Stop and destination · alternative</option></select></div>
 <div class="flex"><label for="record">Save the destination for</label><select id="record"><option value="all">All three attempts</option><option value="none">No attempts · player record</option><option value="third">The third attempt only</option></select><button id="reset">Reset</button></div>
-<p class="sub">In this simulation a refusal means a route ends short of its destination. The game stores the stop for a player and also stores the destination for a simulated traveler. Try changing which requests have a recorded destination.</p>
+<p class="sub">In this simulation a refusal means a route ends short of its destination. These two runs change the order of the trips. In the <a href="#notes">essay’s first run</a>, you go twice before the extra appears.</p>
 <p class="sub">All trips use the same wheelchair routing profile and start at the same point. The model estimates curb heights and road widths from the road type. These staged trips cannot tell you whether a particular street is accessible.</p></div>
-<details id="methods"><summary>Read the event log and inspect the code</summary>
+<details id="methods"><summary>Trip records and routing code</summary>
 <div id="events"></div>
 <p>Each run starts with its own copy of the Atlanta network, with 16,214 junctions and 20,585 connections. The first three attempts each record a failed trip. The fourth checks the resulting map. The test omits dice, turn limits, shared storage and background traffic.</p>
 <p>The start is node 10649. The common stop is 10642. A is 10282 and B is 10633. The original code groups stops less than 0.0000045 Web Mercator units apart and keeps the first available destination. At three failures it can add a road if both endpoints and the gap qualify. In the original runs with a known destination, it adds one road and two short connections.</p>
@@ -166,48 +343,21 @@ details p{max-width:79ch}
 </details>
 <div class="foot">Graph © OpenStreetMap contributors · <a href="https://www.openstreetmap.org/copyright">ODbL 1.0</a> · Atlas code by Watson Hartsoe, MIT · <a href="https://hartswf0.github.io/unsettled-atlas/perspectival-ground.build.html">Play the original</a></div>
 </section>
-<section id="queue"><div class="tag">02 &nbsp; / &nbsp; Ahiya · Basalt Pump</div>
-<h2>Who goes first?</h2>
-<p class="dek">The brief for Basalt Pump says the cans stand in arrival order within three meters of the pipe. Reverse the sentence. Then halve the spacing. Which change moves the cans?</p>
-<p class="quote" id="sentence"></p>
-<div class="pump" id="pump"></div>
-<div class="flex"><button id="change">Reverse the written order</button><label for="spacing">Spacing <span id="cm"></span></label><input id="spacing" type="range" min="15" max="65" step="5" value="60"><button id="undo">Restore</button></div>
-<div class="readout" aria-live="polite" id="count"></div>
-<p>The arc marks three meters from the pipe. The diagram records the can centers from the scene’s own placement code. It reads the count and spacing. The cans have no arrival times.</p>
-<p><strong>A test for the next edition.</strong> Give each can an arrival time. Exchange the first two times, leave the cans where they are and ask which one gets filled first.</p>
-<p class="sub">Ahiya is a composed scene on measured terrain. The queue comes from a fictional brief. This test says nothing about local practice. <a href="https://hartswf0.github.io/unsettled-atlas/abyssinian-highlands/web/ahiya.html">Open Ahiya</a> · <a href="https://github.com/hartswf0/unsettled-atlas/blob/main/abyssinian-highlands/web/worldtext.json">Read the brief</a> · <a href="https://github.com/hartswf0/unsettled-atlas/blob/main/abyssinian-highlands/web/ahiya.html#L75-L76">Inspect the pump</a>.</p>
-</section>
-<section id="read">
-<div class="tag">03 &nbsp; / &nbsp; Reading the map</div>
-<h2>What does a line do?</h2>
-<p class="dek">Atlanta gives priority to the first request without saying so. Ahiya says who goes first without giving anyone priority.</p>
-<p><strong>Imagetext.</strong> Cover the destination letters. The solid line shows where people went. The dashed lines show where they wanted to go. Would you call either dashed line a road?</p>
-<p><strong>Videotext.</strong> Replay only the first three trips. The tracks match. Add the destination to each shot, in order, and the first caption tells you which road the game will build.</p>
-<p><strong>Worldtext.</strong> Ask for B again. The next traveler can inherit a decision without ever seeing the request that caused it.</p>
-<div class="guide"><a href="The-Third-Refusal.pdf">Read the eight-page study ↗</a><a href="The-Third-Refusal.pdf" download>Download PDF</a></div>
-<div class="article">
-<div><h3><a href="https://hartswf0.github.io/in-other-worlds/experiments/speech-acts.html">In Other Worlds</a></h3><p>Try “There is a crossing here” as a report, a proposal and a command. Which one can change the map?</p></div>
-<div><h3><a href="https://hartswf0.github.io/bolas/cities/">Bolas · Celluloid Cities</a></h3><p>Trace a shot back to its source. Reverse that search in Atlanta. Trace the request for A forward to the traveler who had to make a detour.</p></div>
-<div><h3><a href="https://hartswf0.github.io/cineosis-lab/lab/videotext-studio.html">Cineosis Lab · Videotext Studio</a></h3><p>Attach a phrase to a shot. Imagine holding “to B” and seeing both the moment of asking and the moment that request helps build a road to A.</p></div>
-<div><h3><a href="https://hartswf0.github.io/operation-describe/">Operation Describe</a></h3><p>Change one sentence. Find the part of the program that reads it. Run the same later action again. What can the next person do now?</p></div>
-<div><h3><a href="https://hartswf0.github.io/terrarium/">Terrarium</a></h3><p>A movement can disappear. A refusal can leave a trace. A recorded decision can authorize a new road. Who can challenge that decision?</p></div>
-<div><h3><a href="https://hartswf0.github.io/of-for/">OF/FOR</a></h3><p>Pause the walk at a closed road. Decide whether to correct the map or reopen the road. Which action changes what someone can do?</p></div>
-</div>
-<h3 style="margin-top:26px">Other ways into the Atlas</h3>
-<div class="guide"><a href="../soft-cadastre/">Soft Cadastre</a><a href="../living-mapmaker.html">Living Mapmaker</a><a href="../cm4.html">Common Ground IV</a><a href="../worldtext/">Worldtext</a><a href="../pivot-atlas/web2/">Glyph Observatory</a><a href="../pivot-atlas/web3/">Pivot World</a><a href="../geonosis.html">Geonosis</a></div>
-<p class="sub"><a href="https://hartswf0.github.io/gob/worldtext-prompt-operator.html">Worldtext Prompt Operator</a> · This edition uses T012 for paragraph structure, T020 for instructions and T033 for the order of the argument.</p>
-</section>
-<section id="year"><div class="tag">04 &nbsp; / &nbsp; GitHub · 14 Dec 2025 – 14 Dec 2026</div>
-<h2>Where the work accumulated</h2>
-<p class="dek">Tractor led in commits and size. MOTO had the most active days. The hartswf0 author filter puts k2.html first. Use the menu to compare size, activity and authorship.</p>
+  <section id="year" class="leaf wide" data-leaf>
+<h2>One year on GitHub</h2>
+<p class="description">Of the 114 repositories in this snapshot, Tractor had the most commits and took up the most space. MOTO was active on the most days. GitHub credited the most commits to hartswf0 in k2.html.</p>
+<details><summary>What the numbers cover</summary>
+<p>December 14, 2025 through collection on December 14, 2026, Eastern time.</p>
 <p>GitHub returned 114 repositories for <a href="https://github.com/search?q=user%3Ahartswf0+pushed%3A%3E%3D2025-12-14&amp;type=repositories">this owner and date search</a>. The snapshot contains 7,461 default-branch commits. Removing 146 explicitly identified bot commits leaves 7,315. Three repositories were empty.</p>
-<p class="sub">Commits include merges, imported histories, agents and other contributors. Days count distinct UTC committer dates after filtering. Account is a separate GitHub author filter for hartswf0. Size is the repository’s current GitHub size divided by 1,048,576 to estimate GiB. None measures time spent. Activity covers the date window in Eastern time through collection on December 14. Bars summarize monthly commit counts, scaled separately for each row.</p>
+<p class="sub">Commits include merges, imported histories, agents and other contributors. Days count distinct UTC committer dates after filtering. Account is a separate GitHub author filter for hartswf0. Size is the repository’s GitHub size at collection divided by 1,048,576 to estimate GiB. None measures time spent. Activity covers the date window in Eastern time through collection on December 14. The bars show monthly commit counts, scaled separately for each row.</p><p><a href="https://github.com/hartswf0/unsettled-atlas/commits/main/">Atlas commits</a></p></details>
 <div class="chrome"><input type="search" id="q" placeholder="Find a repository" aria-label="Find a repository"><select id="sort" aria-label="Sort repositories"><option value="c">Most commits</option><option value="d">Most active days</option><option value="k">Largest size</option><option value="acct">Account commits</option><option value="last">Latest activity</option><option value="n">Name A–Z</option></select><button id="csv">Save CSV</button></div>
 <div class="line"><div id="number" class="caps"></div><button id="clear">Clear search</button></div>
 <table id="results"><thead><tr><th>Repository</th><th class="sparkcell">Dec–Dec</th><th>Commits</th><th>Days</th><th class="acct">Account</th><th>GiB</th><th class="datecell">Latest</th></tr></thead><tbody id="repos"></tbody></table>
 <button id="more">Show all</button>
-</section></main>
-<footer class="sub"><a href="../#field-study">← Back to Unsettled Atlas</a> &nbsp; · &nbsp; <a href="The-Third-Refusal.pdf">Read the study</a> &nbsp; · &nbsp; Watson Hartsoe’s projects · December 14, 2026</footer>
+</section>
+</main>
+<footer id="backmatter"><a href="#story">Read the essay</a><a href="#notes">Notes and sources</a><a href="../#field-study">Unsettled Atlas</a></footer>
+
 <script>
 /* Experimental apparatus. Six modules from Watson Hartsoe's Unsettled Atlas.
    Source at github.com/hartswf0/unsettled-atlas, perspectival-ground.build.html,
@@ -1341,7 +1491,7 @@ function run(seq,mode,split=false){
  return {seq,mode,groupBy:split?"stop + destination (proposed)":"stop (original)",origin:from,stop:stopNode,goals:goal,coords:[from,stopNode,goal.A,goal.B].map(xy),edges,events}
 }
 const ink='#182827',blue='#006a65',rust='#ac351b',paper='#f4f1e7';
-let step=2,mode='all',pair=[],timer=null,split=false;
+let step=4,mode='all',pair=[],timer=null,split=false;
 const line=(pts,color,w,dash='')=>'<polyline fill="none" stroke="'+color+'" stroke-width="'+w+'" points="'+pts.map(a=>a.join(',')).join(' ')+'" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="'+dash+'"/>';
 const disc=(pt,r,fill,stroke='none',w=0)=>'<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
 const word=(x,y,s,fill=ink,sz=58,align='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-family="Arial,sans-serif" font-weight="700" font-size="'+sz+'" text-anchor="'+align+'" stroke="'+paper+'" stroke-width="14" aria-hidden="true">'+s+'</text><text x="'+x+'" y="'+y+'" fill="'+fill+'" font-family="Arial,sans-serif" font-weight="700" font-size="'+sz+'" text-anchor="'+align+'">'+s+'</text>';
@@ -1373,8 +1523,8 @@ function draw(){
  $('time').value=step;$('prev').disabled=!step;$('next').disabled=step===4;
  $('moment').textContent=['0 / A fresh map','1 / First refusal','2 / Same track twice','3 / Both ask for B','4 / Return to B'][step];
  const focus=split&&mode!=='none'?'The proposed rule separates destinations. '+(mode==='all'?'A has one refusal and B has two. Neither reaches three.':'Two goals are unknown. B has only one refusal on record.') :mode==='all'?'The game keeps the first recorded destination. It builds toward A in the first run and toward B in the second.':mode==='none'?'Neither history supplied a destination. The game counts three stops and has no destination for a road.':'Only the third attempt supplied a target. It borrows the force of two earlier failures and builds toward B in both histories.';
- const outcome=split&&mode!=='none'?'The proposed rule prevents one request from absorbing the others. Neither history builds a road. Both fourth travelers stop 622 m short. The requests still need an answer.':mode==='all'?'One request moved ahead of another. The fourth traveler goes about 912 m farther in the first history and still cannot reach B.':mode==='none'?'The player record saves the stop and leaves the destination blank. Both fourth trips stop at the original obstacle.':'The third request names the same target in both runs. The earlier travelers count even though their purposes are missing.';
- $('explain').textContent=['Start with two identical maps of Atlanta. A and B mark the destinations.','Both travelers stop at the same point. The dashed lines show where each wanted to go.', 'Both maps have one request for A and one for B. Press + to add a third request for B. Then choose Fourth trip.',focus,outcome][step];
+ const outcome=split&&mode!=='none'?'Neither destination has three requests. Both routes end 622 m short of your pin.':mode==='all'?'When the extra goes first, you travel about 912 m farther and still fall short. When you go first, you arrive.':mode==='none'?'The player record saves the stop and leaves the destination blank. Both fourth trips stop at the original obstacle.':'The third request names the same target in both runs. The earlier travelers count even though their purposes are missing.';
+ $('explain').textContent=['Start with two identical maps of Atlanta. A and B mark the destinations.','Both travelers stop at the same point. The dashed lines show where each wanted to go.', 'Each map has one trip toward each pin. The next trip is to B on both maps.',focus,outcome][step];
  $('events').innerHTML=pair.map((p,i)=>'<div class="history"><b>Run '+(i+1)+' · '+p.seq.split('').join(' → ')+'</b><ol>'+p.events.slice(0,3).map(e=>'<li>Asked for '+e.ask+' · recorded '+(e.recorded||'no destination')+' · group kept '+(e.retained||'no destination')+' · count '+e.pressure+'</li>').join('')+'</ol><p>'+p.edges.length+' new connections. Trip 4 ended at node '+p.events[3].end+'.</p></div>').join('')
 }
 function rerun(){pair=['ABB','BAB'].map(seq=>run(seq,mode,split));draw()}
@@ -1384,7 +1534,7 @@ $('play').onclick=()=>{if(timer){pause();return}step=0;draw();$('play').textCont
 $('time').oninput=e=>seek(e.target.value);$('next').onclick=()=>seek(Math.min(4,step+1));$('prev').onclick=()=>seek(Math.max(0,step-1));$('end').onclick=()=>seek(4);
 $('law').onchange=e=>{pause();split=e.target.value==='target';step=4;rerun()};
 $('record').onchange=e=>{pause();mode=e.target.value;step=4;rerun()};
-$('reset').onclick=()=>{pause();step=2;mode='all';split=false;$('law').value='site';$('record').value=mode;rerun()};
+$('reset').onclick=()=>{pause();step=4;mode='all';split=false;$('law').value='site';$('record').value=mode;rerun()};
 function saveFile(name,type,s){
  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([s],{type}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2500)
 }
@@ -1394,12 +1544,12 @@ function pump(){
  const sp=+$('spacing').value/100, config={...cfg,spacing_m:sp,rule:reversed?'cans stand in reverse arrival order within 3 m of the standpipe':cfg.rule};
  const list=measure(config),inside=list.filter(p=>p.r<=3).length;
  $('cm').textContent=sp.toFixed(2)+' m';$('sentence').textContent='“'+config.rule+'”';
- let s='<svg viewBox="0 0 780 235" role="img" aria-label="Plan of the pump and nine can centers. '+inside+' in range.">'+disc([77,116],282,'#e5eee6',blue,2)+disc([77,116],11,ink)+word(77,166,'Pipe',ink,20)+word(327,34,'3 m',blue,19);
+ let s='<svg viewBox="0 0 780 235" role="img" aria-label="Plan of the pump and nine can centers. '+inside+' in range.">'+disc([77,116],282,'#e5eee6',blue,2)+disc([77,116],11,ink)+word(77,173,'Pipe',ink,29)+word(327,34,'3 m',blue,29);
  for(let [i,p] of list.entries()){
-   let x=77+p.x*94,y=116+p.z*94; s+='<rect x="'+(x-8)+'" y="'+(y-11)+'" width="16" height="22" fill="'+(p.r<=3?blue:rust)+'" stroke="'+paper+'" stroke-width="1.5"/>';
-   if(i===0||i===8)s+=word(x,y-23,p.r.toFixed(2)+' m',ink,19)
+   let x=77+p.x*94,y=116+p.z*94; s+='<rect x="'+(x-8)+'" y="'+(y-11)+'" width="16" height="22" fill="'+'#e2b21c'+'" stroke="'+paper+'" stroke-width="1.5"/>';
+   if(i===0||i===8)s+=word(x,y-36,p.r.toFixed(2)+' m',ink,29)
  }
- $('pump').innerHTML=s+'</svg>';$('count').textContent=inside+' of 9 centers fall within 3 m. '+(reversed?'Reversing the words moves zero cans.':'The layout reads the count and spacing.')+' The last center is '+list.at(-1).r.toFixed(2)+' m from the pipe.';
+ $('pump').innerHTML=s+'</svg>';$('count').textContent=inside+' of 9 centers fall within 3 m. '+(reversed?'Reversing the words moves no cans.':'')+' The last center is '+list.at(-1).r.toFixed(2)+' m from the pipe.';
  $('change').textContent=reversed?'Use the original rule':'Reverse the written order';$('change').setAttribute('aria-pressed',String(reversed))
 }
 $('change').onclick=()=>{reversed=!reversed;pump()};$('spacing').oninput=pump;$('undo').onclick=()=>{reversed=false;$('spacing').value=60;pump()};
@@ -1419,10 +1569,84 @@ $('results').className=sel;
 $('q').oninput=table;$('sort').onchange=table;$('more').onclick=()=>{expanded=!expanded;table();if(!expanded)$('year').scrollIntoView()};$('clear').onclick=()=>{$('q').value='';table()};
 $('csv').onclick=()=>saveFile('Repository-activity.csv','text/csv',['repository,url,github_size_kib,all_commits,excluding_identified_bots,author_hartswf0,active_utc_dates,first_utc,last_utc,'+Array.from({length:13},(_,i)=>i?'2026-'+String(i).padStart(2,'0'):'2025-12').join(','),...ordered.map(x=>[x.n,'https://github.com/hartswf0/'+x.n,x.k,x.total,x.c,x.acct,x.d,x.first,x.last,...x.m].join(','))].join('\r\n'));
 rerun();pump();table();
-function openSection(){
- if(location.hash==='#methods')$('methods').open=true;
- if(location.hash==='#rules')seek(4);
+/* Recompute each sequence on fresh ground. A is the extra's pin. B is yours. */
+const versions = [
+  {seq:"BBA",record:"third",note:"Your first two stops count. Only the extra’s pin reaches the road builder.",next:"Keep my pin too"},
+  {seq:"BBA",record:"all",note:"Both pins reach the road builder. Yours came first.",next:"Let the extra go first"},
+  {seq:"ABB",record:"all",note:"Both pins reach the road builder. The extra came first.",next:"Back to the original"}
+];
+const stories=versions.map(x=>run(x.seq,x.record));
+let version=0, replayTimer=null, frame=3;
+const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+function paintTrip(n,animate=true){
+  frame=n;
+  const row=stories[version], scene=versions[version], e=row.events[n];
+  const [o,z,a,b]=row.coords, c=e.points.at(-1),target=e.ask==='A'?a:b;
+  const red='#a23520', ocean='#215b84', sheet='#faf8f2', charcoal='#26302f';
+  const label=(x,y,s,align='middle',fill=charcoal)=>'<text x="'+x+'" y="'+y+'" class="letters" text-anchor="'+align+'" fill="'+fill+'">'+s+'</text>';
+  const who=e.ask==='A'?'The extra':'You';
+  const heading=['First trip','Second trip','Third trip','Your next trip'][n];
+  const fact=n<3? who+(who==='You'?' get stuck. ':' gets stuck. ')+(e.recorded?(who==='You'?'The game saves your pin.':'The game saves the extra’s pin.'):'The game saves only the stop.') :
+   e.dist.toLocaleString('en-US')+' m traveled. '+(e.gap?'Still '+e.gap+' m short.':'You arrive.');
+  const description=n<3?heading+'. '+fact+' '+(e.ask==='B'?'You wanted to go southeast.':'The extra wanted to go northeast.'):scene.note+' '+fact;
+  let s='<svg viewBox="-162 -583 1670 1200" role="img" aria-label="'+description+'"><g class="street">'+roads+'</g>';
+  s+=line(e.points,sheet,40)+line(e.points,ocean,20).replace('<polyline','<polyline pathLength="1" class="trace '+(animate?'draw':'')+'"');
+  if(e.gap){
+    s+=line([c,target],sheet,23)+line([c,target],red,12,'19 22')+disc(c,25,sheet,red,12);
+  }
+  s+=disc(o,22,charcoal,sheet,6)+label(-15,-64,'Start');
+  if(n<3){for(let j=0;j<=n;j++)s+=disc(z,50+23*j,'none',red,6);
+    s+= label(519,-132,'Stop','end',red);
+  }else{
+    s+=disc(z,19,sheet,ocean,9)+label(537,-67,'Corner','end');
+  }
+  for(const [q,l] of [[b,'Your pin'],[a,'Extra’s pin']]){
+    const hot=q===target;
+    const color=hot?red:charcoal;
+    s+=disc(q,hot?38:29,hot?color:sheet,color,9)+disc(q,11,hot?sheet:color)+label(q[0]-63,q[1]+21,l,'end',color);
+  }
+  if(n===3&&e.gap)s+=label(c[0]+14,556,'160 m','middle',red);
+  $('routePic').innerHTML=s+'</svg>';
+  $('caption').textContent=n<3?heading+'. '+fact:scene.note+' '+fact;
+  $('other').textContent=scene.next;
+  $('replay').textContent=n===3?'Replay the trips':reducedMotion.matches?(n===2?'See your next trip':'Next trip'):'Skip to the result';
 }
-if(typeof window!=='undefined'){openSection();window.addEventListener('hashchange',openSection)}
+function stopStory(){ clearInterval(replayTimer); replayTimer=null; }
+function changeHistory(){stopStory();version=(version+1)%3;paintTrip(3)}
+function replay(){
+  if(reducedMotion.matches){stopStory();paintTrip((frame+1)%4,false);return}
+  if(frame!==3){stopStory();paintTrip(3,false);return}
+  paintTrip(0);
+  replayTimer=setInterval(()=>{if(frame===2)stopStory();paintTrip(frame+1)},2850);
+}
+$('replay').onclick=replay;$('routePic').onclick=replay;$('other').onclick=changeHistory;
+$('figureButtons').hidden=false;
+$('storydata').onclick=()=>saveFile('Somebody-elses-road.json','application/json',JSON.stringify({pinKey:{A:"Extra, northeast",B:"Player, southeast"},versions,stories,units:'Model metres relative to node 10649, positive east and south',credit:'© OpenStreetMap contributors, ODbL 1.0',profile:'CHAIR'},null,2));
+const pages={notes:'notes',road:'road',rules:'road',methods:'road',queue:'queue',year:'year',read:'read'};
+function showPage(initial=false){
+ const fragment=location.hash.substring(1);
+ const which=Object.hasOwn(pages,fragment)?pages[fragment]:'story';
+ const article=which==='story';
+ if(!article){stopStory();paintTrip(3,false)}
+ if(which!=='road')pause();
+ document.querySelectorAll('main > [data-leaf]').forEach(el=>{el.hidden=el.id!==which});
+ $('backmatter').hidden=article;
+ $('back').textContent=article?'Unsettled Atlas':'Back to the essay';
+ $('back').href=article?'../#field-study':'#story';
+ document.title=$(which).querySelector('h1,h2').textContent+' · Unsettled Atlas';
+ if(fragment==='methods')$('methods').open=true;
+ if(fragment==='rules'||fragment==='methods')seek(4);
+ const anchor=fragment==='rules'||fragment==='methods'||fragment==='continue'||fragment==='trip'||fragment==='after'?$(fragment):null;
+ if(!initial||anchor||!article){
+   const here=anchor||$(which);
+   if(!initial){here.setAttribute('tabindex','-1');here.focus({preventScroll:true})}
+   if(anchor)anchor.scrollIntoView({block:'start'});else window.scrollTo(0,0);
+ }
+}
+paintTrip(3,false);
+showPage(true);
+window.addEventListener('hashchange',()=>showPage(false));
+window.addEventListener('pagehide',()=>{stopStory();pause()});
+
 </script>
 </body></html>

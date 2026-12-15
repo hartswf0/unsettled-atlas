@@ -4597,7 +4597,8 @@
     {
       "id": "inaturalist-observations:record:420039523",
       "form_ids": [
-        "gform_43709281661742255952"
+        "gform_43709281661742255952",
+        "gform_016bbd7ffd368ccacd52"
       ],
       "atlas_addresses": [
         "F02.1331213003"
@@ -4622,6 +4623,36 @@
       },
       "identity_basis": [
         "legacy-signal:ecology.inaturalist_observation"
+      ]
+    },
+    {
+      "id": "epa-echo:record:110005690127",
+      "form_ids": [
+        "gform_cbc5eae3e7c040fe6ee4"
+      ],
+      "atlas_addresses": [
+        "F02.1331213003"
+      ],
+      "sources": [
+        "epa-echo"
+      ],
+      "regimes": [
+        "INSTITUTIONAL"
+      ],
+      "predicates": [
+        "environment.regulated_facility"
+      ],
+      "first_observed_at": null,
+      "last_observed_at": null,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.2941000999171,
+          33.8941999790878
+        ]
+      },
+      "identity_basis": [
+        "legacy-signal:environment.regulated_facility"
       ]
     }
   ],
@@ -10000,6 +10031,56 @@
         "source": "inaturalist-observations"
       },
       "id": "gform_43709281661742255952"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "epa-echo:record:110005690127",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.2941000999171,
+          33.8941999790878
+        ]
+      },
+      "atlas_address": "F02.1331213003",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:environment.regulated_facility",
+      "provenance": {
+        "source_signal_id": "sig_c84d122111359cc2ed71",
+        "source": "epa-echo"
+      },
+      "id": "gform_cbc5eae3e7c040fe6ee4"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "inaturalist-observations:record:420039523",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.305145219,
+          33.8874860108
+        ]
+      },
+      "atlas_address": "F02.1331213003",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:ecology.inaturalist_observation",
+      "provenance": {
+        "source_signal_id": "sig_0ef567e0f0747fbffd6c",
+        "source": "inaturalist-observations"
+      },
+      "id": "gform_016bbd7ffd368ccacd52"
     }
   ],
   "current": [
@@ -17133,7 +17214,7 @@
     },
     {
       "subject_id": "inaturalist-observations:record:420039523",
-      "form_id": "gform_43709281661742255952",
+      "form_id": "gform_016bbd7ffd368ccacd52",
       "atlas_address": "F02.1331213003",
       "geometry": {
         "type": "Point",
@@ -17148,16 +17229,16 @@
         "scientific_name": "Ilex vomitoria",
         "common_name": "Yaupon Holly",
         "iconic_taxon": "Plantae",
-        "quality_grade": "casual",
+        "quality_grade": "research",
         "captive": false,
         "obscured": false,
-        "photos": 0
+        "photos": 1
       },
       "unit": null,
       "epistemic": "REPORTED",
       "source": "inaturalist-observations",
       "observed_at": "2026-12-13T16:42:31.000Z",
-      "observation_id": "obs_9675a339a19f2225cf27",
+      "observation_id": "obs_dfd5e986f8a6c84f28c5",
       "apparatus": {
         "id": "INATURALIST_OBSERVATION",
         "opportunity": null,
@@ -17171,6 +17252,57 @@
           "location obscuration",
           "taxonomic disagreement",
           "sampling absence"
+        ]
+      }
+    },
+    {
+      "subject_id": "epa-echo:record:110005690127",
+      "form_id": "gform_cbc5eae3e7c040fe6ee4",
+      "atlas_address": "F02.1331213003",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.2941000999171,
+          33.8941999790878
+        ]
+      },
+      "regime": "INSTITUTIONAL",
+      "predicate": "environment.regulated_facility",
+      "value": {
+        "name": "HUGHES WASTE MGT INC",
+        "address": "5577 NEW PEACHTREE RD, CHAMBLEE, GA, 30341",
+        "county": "DE KALB",
+        "major": null,
+        "active": null,
+        "compliance_status": "No Violation Identified",
+        "significant_noncompliance": "N",
+        "programs_with_significant_noncompliance": 0,
+        "quarters_noncompliance_3y": 0,
+        "inspections_5y": 0,
+        "formal_actions_5y": 0,
+        "penalties_5y": null,
+        "penalty_total_5y_usd": 0,
+        "coordinate_accuracy_m": 30,
+        "huc": "03130001",
+        "last_inspection": "1995-04-12T00:00:00.000Z"
+      },
+      "unit": null,
+      "epistemic": "REPORTED",
+      "source": "epa-echo",
+      "observed_at": null,
+      "observation_id": "obs_36e7415782e106b947b1",
+      "apparatus": {
+        "id": "EPA_ECHO",
+        "opportunity": null,
+        "coverage": null,
+        "resolution": null,
+        "detection_threshold": null,
+        "classification_method": "regulatory facility record",
+        "expected_frequency": null,
+        "failure_modes": [
+          "reporting lag",
+          "facility identity mismatch",
+          "regulatory coverage limits"
         ]
       }
     }

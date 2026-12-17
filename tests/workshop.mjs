@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const map = read('../workshop/index.html');
+const map = read('../workshop/screening.html');
 const page = read('../workshop/desk/index.html');
 assert.match(read('../index.html'), /href="workshop\/"/);
 assert.match(page, /id="offlineCopy"[^>]+href="\.\/index\.html"/);

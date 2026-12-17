@@ -1,21 +1,36 @@
-# Who gets to describe a place?
+# Atlanta in motion
 
-[Open the workshop](https://hartswf0.github.io/unsettled-atlas/workshop/) · [Start with the result hidden](https://hartswf0.github.io/unsettled-atlas/workshop/#predict) · [Open the newsfilm exercise](https://hartswf0.github.io/unsettled-atlas/workshop/#archive)
+[Open the film map](https://hartswf0.github.io/unsettled-atlas/workshop/) · [Open the map alone](https://hartswf0.github.io/unsettled-atlas/workshop/#city) · [Go to the workshop desk](https://hartswf0.github.io/unsettled-atlas/workshop/desk/)
 
-Two travelers want B. Why do both requests help build a road to A?
+A street fills the frame in Vine City. The red thread ends at the neighborhood on a present-day map of Atlanta. Touch another circle to change the film. Touch the picture to see the whole frame with the source player controls. Drag the grip to reveal the map or the film. Swipe the film, or use the arrows to move between clips. Sound starts muted.
 
-1. Tap **3 stops** to compare each request with what the map retained. Change the order. Compare the fourth trip under both orders.
-2. Switch to **Hold for review**. All three requests remain on file. Who should decide what to build?
-3. In **Archive**, search for **residents**. Compare the 1969 Vine City title and the AI draft. Revise or withhold the draft, then repeat the search. Who can the next reader find?
-4. Save a trip and export your **Notebook**. Clear the notebook before handing a shared device to another group.
+## Five clips from four records
 
-The guide contains a printable worksheet and a download for offline facilitation. The single HTML file includes the street graph, routing code and fonts. No build, API key or participant account is required. Source links need internet. Notes stay in the browser profile until cleared. The worksheet and offline download exclude them.
+| Open on the map | DLG record | Subject |
+| --- | --- | --- |
+| [July 1963](https://hartswf0.github.io/unsettled-atlas/workshop/#film-45420) | [WSBN45420](https://dlg.usg.edu/record/ugabma_wsbn_wsbn45420) | A household move in Buttermilk Bottom. Silent. |
+| [August 8, 1968](https://hartswf0.github.io/unsettled-atlas/workshop/#film-55956) | [WSBN55956](https://dlg.usg.edu/record/ugabma_wsbn_wsbn55956) | A family in Vine City |
+| [May 17, 1969 · 1](https://hartswf0.github.io/unsettled-atlas/workshop/#film-56197-1) and [2](https://hartswf0.github.io/unsettled-atlas/workshop/#film-56197-2) | [WSBN56197](https://dlg.usg.edu/record/ugabma_wsbn_wsbn56197) | Residents clean up Vine City |
+| [March 18, 1975](https://hartswf0.github.io/unsettled-atlas/workshop/#film-02096) | [WSBN02096](https://dlg.usg.edu/record/ugabma_wsbn_wsbn02096) | A plan for Sweet Auburn |
 
-## Evidence and limits
+WSB-TV Newsfilm Collection, Walter J. Brown Media Archives and Peabody Awards Collection, University of Georgia Libraries. The films stream from the Digital Library of Georgia using the media addresses in its IIIF manifests. No archive media files are included here. The catalog records give rights and citation information. The map crops each preview and cues a few seconds in. Full frame preserves the original aspect ratio. Seek to zero for the head of each clip.
 
-The [field study](../field-study/) explains the staged Atlanta trips. The model uses a simulated wheelchair profile and cannot establish whether a real route is accessible. The archive draws on four WSB-TV Newsfilm Collection entries at the University of Georgia Libraries. Each card links to its source. The AI captions are fixed examples for critique. Some make deliberately unsupported claims. The exercise contains no news footage or participant findings.
+The points refer to neighborhoods. They do not establish camera locations or historic boundaries. Buttermilk Bottom is approximate. Two years share one Vine City point. Leader lines connect displaced circles back to the same place. The thread records a viewing choice.
 
-The original routing code credits Watson Hartsoe under the MIT license. Street data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Font licenses are embedded in the file.
+## A workshop in two moves
+
+1. Touch the line under **Vine City** and compare the film, the catalog summary and the fixed AI draft. Some drafts make unsupported claims on purpose. Revise or withhold the draft. In the [workshop index](https://hartswf0.github.io/unsettled-atlas/workshop/desk/#clip-56197), search for **residents**. Who can the next reader find?
+2. Touch **Somebody else’s road** in Midtown. Send a fourth traveler toward B, then put B first. Compare the routes. The [full simulation](https://hartswf0.github.io/unsettled-atlas/workshop/desk/#predict) lets a group predict the outcome, compare five rules, hold requests for review, save cases and export notes.
+
+The route uses the existing Perspectival Ground simulation and a modeled wheelchair profile. It cannot establish whether a real route is accessible. The model is separate from the events in the films. Community review remains a proposal. This work reports no participant outcomes or endorsement.
+
+The map and desk share a local notebook on the same origin. Changes leave the collection records untouched. The site sends no notes to a server. Use the desk to clear saved notes on a shared device. The desk guide offers a printable worksheet and a standalone offline exercise. Films and detailed contemporary map tiles require internet access.
+
+## Implementation
+
+One HTML file per experience, with no build step or API key. The film map uses the atlas’s built-in Atlanta geography from [Perspectival Ground](../pg/) and draws additional OpenFreeMap vector detail on canvas. Pan, pinch or scroll on the map. Press the arrow keys to change film, Space to pause, M for sound, F for full frame, Esc to return, + or − to zoom and 0 to recenter. Reduced motion and data saving limit automatic playback.
+
+[OpenFreeMap](https://openfreemap.org/) · [© OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Routing code © 2026 Watson Hartsoe, MIT. Font licenses are embedded.
 
 Run the checks from the repository root with Node.js 20 or newer.
 

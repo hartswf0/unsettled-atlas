@@ -78,12 +78,21 @@
     }
     @media(prefers-reduced-motion:reduce){.place{transition:none}}
 
-    /* A passage from the essay, after the sixteen places. */
+    /* Read the two essays after the sixteen places. */
     .study{border-block:1px solid var(--ink);padding:clamp(32px,5vw,64px) 0 18px;scroll-margin-top:14px;min-width:0}
     .study>div,.study details{max-width:37rem;margin-inline:auto}
+    .study #count-me{scroll-margin-top:18px}
+    @media(min-width:62rem){
+      .study{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(40px,6vw,78px)}
+    }
+    @media(max-width:61.999rem){
+      .study #count-me{border-top:1px solid #b9b9ac;margin-top:24px;padding-top:32px}
+    }
     .study h2{font:400 clamp(29px,5.2vw,43px)/1.15 Georgia,serif;letter-spacing:-.03em;margin:0 0 .7em}
     .study p{font:400 clamp(19px,2.2vw,22px)/1.55 Georgia,serif;margin:0 0 .85em;text-wrap:pretty}
     .study a,.study summary{color:#17544d;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+    .study h2 a{color:inherit;text-decoration:none}
+    .study h2 a:hover,.study h2 a:focus-visible{text-decoration:underline;text-decoration-thickness:1px}
     .study a:hover,.study summary:hover{color:var(--signal)}
     .study summary{cursor:pointer;font-size:16px;padding:12px 0;text-decoration:none}
     .study .read,.study .related{display:flex;flex-wrap:wrap;gap:0 22px;align-items:center}
@@ -249,9 +258,9 @@
     </main>
 
 
-    <section class="study" id="field-study" aria-labelledby="study-title">
+    <section class="study" id="field-study" aria-label="Essays">
       <div>
-        <h2 id="study-title">Somebody else’s road</h2>
+        <h2 id="study-title"><a href="field-study/">Somebody else’s road</a></h2>
         <p>When you get stuck in <i>Perspectival Ground</i>, leave your thumb off the glass for a moment. The little figure hits the end of the route, rocks back, then leans into it again. A line of red dashes goes on without you, all the way to the pin you dropped on the map of Atlanta.</p>
         <p>A note in the game’s code tells the camera how much of the city to fit on the screen. It needs room for “what you reached, what you wanted, and the exact amount of nothing in between.”</p>
         <p>Seven lines above that note, the game sends a record of your trip to its road builder. The record says where you stopped. It leaves out what you wanted.</p>
@@ -261,27 +270,38 @@
           <a href="field-study/The-Third-Refusal.pdf">PDF</a>
           <a href="workshop/">Play the film map →</a>
         </nav>
+        <details>
+          <summary>Experiments and related projects</summary>
+          <nav class="related" aria-label="Explore the field study">
+            <strong>In the Atlas</strong>
+            <a href="field-study/#road">Compare the routes</a>
+            <a href="perspectival-ground.build.html">Perspectival Ground</a>
+            <a href="field-study/#queue">A place in line</a>
+            <a href="abyssinian-highlands/web/ahiya.html">Ahiya</a>
+            <a href="pivot-atlas/web2/">Pivot Atlas</a>
+            <a href="field-study/#year">114 repositories</a>
+          </nav>
+          <nav class="related" aria-label="Related projects">
+            <strong>Related work</strong>
+            <a href="https://hartswf0.github.io/in-other-worlds/">In Other Worlds</a>
+            <a href="https://hartswf0.github.io/bolas/">Bolas</a>
+            <a href="https://hartswf0.github.io/cineosis-lab/">Cineosis Lab</a>
+            <a href="https://hartswf0.github.io/operation-describe/">Operation Describe</a>
+            <a href="https://hartswf0.github.io/gob/worldtext-prompt-operator.html">Worldtext Prompt Operator</a>
+          </nav>
+        </details>
       </div>
-      <details>
-        <summary>Experiments and related projects</summary>
-      <nav class="related" aria-label="Explore the field study">
-        <strong>In the Atlas</strong>
-        <a href="field-study/#road">Compare the routes</a>
-        <a href="perspectival-ground.build.html">Perspectival Ground</a>
-        <a href="field-study/#queue">A place in line</a>
-        <a href="abyssinian-highlands/web/ahiya.html">Ahiya</a>
-        <a href="pivot-atlas/web2/">Pivot Atlas</a>
-        <a href="field-study/#year">114 repositories</a>
-      </nav>
-      <nav class="related" aria-label="Related projects">
-        <strong>Related work</strong>
-        <a href="https://hartswf0.github.io/in-other-worlds/">In Other Worlds</a>
-        <a href="https://hartswf0.github.io/bolas/">Bolas</a>
-        <a href="https://hartswf0.github.io/cineosis-lab/">Cineosis Lab</a>
-        <a href="https://hartswf0.github.io/operation-describe/">Operation Describe</a>
-        <a href="https://hartswf0.github.io/gob/worldtext-prompt-operator.html">Worldtext Prompt Operator</a>
-      </nav>
-      </details>
+      <div id="count-me">
+        <h2><a href="count-me/">Count Me</a></h2>
+        <p>I have two requests for the person standing halfway up the north road with the little silver clicker.</p>
+        <p>Please count me every time I go by. I need this road kept open.</p>
+        <p>Please take my name off the petition to build it.</p>
+        <nav class="read" aria-label="Count Me">
+          <a href="count-me/#continue">Keep reading →</a>
+          <a href="count-me/">From the beginning</a>
+          <a href="count-me/Count-Me.pdf" aria-label="Count Me PDF">PDF</a>
+        </nav>
+      </div>
     </section>
 
     <footer>

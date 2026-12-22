@@ -34688,6 +34688,36 @@
       "identity_basis": [
         "legacy-signal:ecology.inaturalist_observation"
       ]
+    },
+    {
+      "id": "nws-alerts:record:urn:oid:2.49.0.1.840.0.7c412b4e35255846e3684f8e915bd135d91f2260.001.1",
+      "form_ids": [
+        "gform_1505a0ed91479af03243"
+      ],
+      "atlas_addresses": [
+        "F02.1331213011"
+      ],
+      "sources": [
+        "nws-alerts"
+      ],
+      "regimes": [
+        "REPRESENTATIONAL"
+      ],
+      "predicates": [
+        "hazard.weather_alert"
+      ],
+      "first_observed_at": "2026-12-22T14:48:00.000Z",
+      "last_observed_at": "2026-12-22T14:48:00.000Z",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.388,
+          33.749
+        ]
+      },
+      "identity_basis": [
+        "legacy-signal:hazard.weather_alert"
+      ]
     }
   ],
   "forms": [
@@ -67083,6 +67113,31 @@
         "source": "inaturalist-observations"
       },
       "id": "gform_d6a4bd933c6b5dc69aa0"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "FIELD",
+      "subject_id": "nws-alerts:record:urn:oid:2.49.0.1.840.0.7c412b4e35255846e3684f8e915bd135d91f2260.001.1",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.388,
+          33.749
+        ]
+      },
+      "atlas_address": "F02.1331213011",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:hazard.weather_alert",
+      "provenance": {
+        "source_signal_id": "sig_c2ec62fdea7ee8adff9e",
+        "source": "nws-alerts"
+      },
+      "id": "gform_1505a0ed91479af03243"
     }
   ],
   "current": [
@@ -116152,6 +116207,47 @@
           "sampling absence"
         ]
       }
+    },
+    {
+      "subject_id": "nws-alerts:record:urn:oid:2.49.0.1.840.0.7c412b4e35255846e3684f8e915bd135d91f2260.001.1",
+      "form_id": "gform_1505a0ed91479af03243",
+      "atlas_address": "F02.1331213011",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -84.388,
+          33.749
+        ]
+      },
+      "regime": "REPRESENTATIONAL",
+      "predicate": "hazard.weather_alert",
+      "value": {
+        "event": "Flood Watch",
+        "severity": "Severe",
+        "certainty": "Possible",
+        "urgency": "Future",
+        "headline": "Flood Watch issued December 22 at 9:48AM EST until December 24 at 7:00PM EST by NWS Peachtree City GA",
+        "area_desc": "Fannin; Gilmer; Union; Towns; Pickens; Dawson; Lumpkin; White; Cherokee; Forsyth; Hall; Banks; Jackson; Madison; Paulding; Cobb; North Fulton; Gwinnett; Barrow; Clarke; Oconee; Oglethorpe; Wilkes; Carroll; Douglas; South Fulton; DeKalb; Rockdale; Walton; Newton; Morgan; Greene; Taliaferro; Heard; Coweta; Fayette; Clayton; Spalding; Henry; Butts; Jasper; Putnam; Hancock; Warren; Troup; Meriwether; Pike; Upson; Lamar; Monroe; Jones; Baldwin; Washington; Glascock; Jefferson; Harris; Talbot; Taylor; Crawford; Bibb; Twiggs; Wilkinson; Johnson; Emanuel; Muscogee; Chattahoochee; Marion; Schley; Macon; Peach; Houston; Bleckley; Laurens; Treutlen; Stewart; Webster; Sumter; Dooly; Crisp; Pulaski; Wilcox; Dodge; Telfair; Wheeler; Montgomery; Toombs"
+      },
+      "unit": null,
+      "epistemic": "DECLARED",
+      "source": "nws-alerts",
+      "observed_at": "2026-12-22T14:48:00.000Z",
+      "observation_id": "obs_a058cfd80e5b8bdac5ff",
+      "apparatus": {
+        "id": "NWS_ALERTS",
+        "opportunity": null,
+        "coverage": null,
+        "resolution": null,
+        "detection_threshold": null,
+        "classification_method": "official alert production",
+        "expected_frequency": null,
+        "failure_modes": [
+          "forecast uncertainty",
+          "polygon generalization",
+          "issuance latency"
+        ]
+      }
     }
   ],
   "events": [],
@@ -117211,6 +117307,38 @@
         "obs_c21006c7d841e4fbe73e"
       ],
       "id": "poss_27f202fb1a94f6d53ee8"
+    },
+    {
+      "kind": "POSSIBILITY",
+      "actor_id": "HUMAN",
+      "condition": "Flood Watch",
+      "modality": "THREATENED",
+      "reachable": null,
+      "permitted": null,
+      "expected": true,
+      "risk": 0.75,
+      "horizon": null,
+      "geographic_scope": "F02.1331213011",
+      "derived_from": [
+        "obs_a058cfd80e5b8bdac5ff"
+      ],
+      "id": "poss_808d2cc48bae85bbdc2a"
+    },
+    {
+      "kind": "POSSIBILITY",
+      "actor_id": "SERVICE",
+      "condition": "Flood Watch",
+      "modality": "THREATENED",
+      "reachable": null,
+      "permitted": null,
+      "expected": true,
+      "risk": 0.75,
+      "horizon": null,
+      "geographic_scope": "F02.1331213011",
+      "derived_from": [
+        "obs_a058cfd80e5b8bdac5ff"
+      ],
+      "id": "poss_705c012f61bc50994526"
     }
   ]
 }

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>At the Stop · Unsettled Atlas</title>
+<meta name="theme-color" content="#0d252d">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <a class="brand" href="https://hartswf0.github.io/unsettled-atlas/" target="_blank" rel="noopener">
+ <svg width="34" height="32" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6 13 2 23 6 34 2V26L23 30 13 26 2 30Z M13 2V26 M23 6V30"/><path d="m2 22 11-9 10 5 11-10" stroke="#fb704d" stroke-width="3"/></svg> Unsettled Atlas</a>
+ <span class="place">Atlanta, Georgia</span>
+ <button id="notes">Field notes <span>i</span></button>
+</header>
+<main>
+<section id="stage" aria-label="Interactive field map">
+ <canvas id="map" role="img" aria-label="Simulated trips in Atlanta"></canvas>
+ <div id="location"><b>ATLANTA, GA · MODEL</b><small>33.78152° N &nbsp;84.39397° W</small></div>
+ <button id="motion" aria-label="Pause motion"></button>
+ <div id="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home" aria-label="Fit map">⌖</button></div>
+ <div id="mapfoot"><span id="scale"></span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
+ <div id="curtain" hidden><div id="handle"></div></div>
+</section>
+<article>
+ <div class="paper">
+ <div class="mast"><div class="eyebrow">Perspectival Ground &nbsp; / &nbsp; Field study</div><h1>At the Stop</h1></div>
+ <nav aria-label="Field studies"><button data-view="0">Routes</button><button data-view="1">Rewind</button><button data-view="2">Shade</button></nav>
+ <section class="pane" id="trips">
+   <h2>Who gets through?</h2>
+   <p id="triptext">One trip heads north. Two head south. The dashed lines show where people wanted to go.</p>
+   <div class="choices" id="modes"><button data-body="0">Wheelchair</button><button data-body="1">On foot</button><button data-body="2">Car</button></div>
+   <div class="result" aria-live="polite"><strong id="tally"></strong><span id="detail"></span></div>
+   <button class="primary" id="build">Build from the blocked trips</button>
+ </section>
+ <section class="pane" id="rewind" hidden>
+   <h2>Who asked first?</h2>
+   <p>Three blocked wheelchair trips build a road to the first pin requested. Does the next traveler get through?</p>
+   <div class="choices"><button data-pin="0">Test north</button><button data-pin="1">Test south</button></div>
+   <div class="compare"><button data-side="n"><b>North first</b><small>N · S · S</small><span id="nResult"></span></button><button data-side="s"><b>South first</b><small>S · N · S</small><span id="sResult"></span></button></div>
+   <input aria-label="Reveal north-first history" type="range" min="0" max="100" id="wipe" value="100">
+   <div class="hint">Drag the divider or tap a result to see its full route.</div>
+   <button class="primary" id="shelter">Visit the waiting spot</button>
+ </section>
+ <section class="pane" id="shade" hidden>
+   <h2>Who waits in shade?</h2>
+   <p>Place a canopy over three waiting spots. Slide through a summer day and watch the shadow move.</p>
+   <div class="clock"><output id="time"></output><span>21 June 2026 · EDT</span></div>
+   <input type="range" id="hours" min="480" max="1140" step="5" value="960" aria-label="Local time on June 21 in Atlanta">
+   <div class="result" aria-live="polite"><strong id="shaded"></strong><span id="length"></span></div>
+   <div class="choices"><button id="reset">Center roof</button><button id="best">Shade all three</button></div>
+ </section>
+ </div>
+ <footer><span>Simulation</span><button id="restart">Start over</button></footer>
+</article>
+</main>
+<dialog id="info">
+ <form method="dialog"><button aria-label="Close">×</button></form>
+ <h2>Field notes</h2>
+ <p>One Atlanta intersection, seen three ways. What can a map tell us about the person who stopped here?</p>
+ <h3>Routes</h3>
+ <p>The paths come from Watson Hartsoe’s <a href="https://hartswf0.github.io/unsettled-atlas/field-study/#road">Somebody else’s road</a>. The blue and orange trails are simulated journeys. The road graph comes from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors, ODbL 1.0</a>. The game estimates width and curbs from road type. These results cannot establish real accessibility.</p>
+ <h3>Rewind</h3>
+ <p>Both runs use the wheelchair profile and save every requested pin. One run records north, south, south. The other records south, north, south. Three stops at the same place trigger the original road builder. It keeps the first destination. Test a fourth trip to either pin. The distance short is the straight-line gap from the route’s end.</p>
+ <p>This comparison shows two model runs. To inspect actual imagery, open <a href="https://livingatlas.arcgis.com/wayback/#mapCenter=-84.393972%2C33.781517%2C17">World Imagery Wayback</a> at 33.78152, −84.39397. Check capture dates in the imagery metadata. Layer dates record publication.</p>
+ <h3>Shade</h3>
+ <p>At the shared stop we propose a level 4 × 2.4 m canopy, 3 m high. Drag it, tap to place it, or focus the plan and use the arrow keys. The count measures shade at the center of each ground marker. The three positions are hypothetical. Nearby buildings, trees, slope and weather are omitted.</p>
+ <p>Solar angles use <a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA’s approximate equations</a> at the stop for June 21, 2026. The time control uses Atlanta daylight time.</p>
+ <h3>References</h3>
+ <p><a href="https://www.youtube.com/shorts/T-M4bjF31MQ">The Rogue Coder</a> brought together <a href="https://argosatlas.com/">ARGOS Atlas</a>, <a href="https://www.suncalc.org/">SunCalc</a> and Esri Wayback. Here their ideas become overlapping routes, a movable shadow and a comparison of possible histories.</p>
+ <p><a href="https://hartswf0.github.io/unsettled-atlas/perspectival-ground.build.html">Play Perspectival Ground</a> · <a href="https://github.com/hartswf0/unsettled-atlas/tree/main/field-study">Original study code</a></p>
+</dialog>
+<script src="routes.js"></script><script src="app.js"></script>
+</body></html>

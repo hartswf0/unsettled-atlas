@@ -1,0 +1,50 @@
+Earth backgrounds
+
+Orientation is equirectangular, north up, centered on Greenwich. For east-positive longitude and north-positive latitude, normalized coordinates from the upper left are u=(180+lon)/360, v=(90-lat)/180.
+
+Blue Marble static Earth composite via three-globe, Vasco Asturiano (MIT license attached).
+https://github.com/vasturiano/three-globe/blob/master/example/img/earth-blue-marble.jpg
+Git blob e673a7c5e3da3f299d70c9daf608db4f6f9f2682, 4096 × 2048 JPEG.
+The mobile WebP is a 2048 × 1024 Lanczos resample at quality 90. Sea floor shading is part of the image. This composite has no verified single capture date. It is a background and must not be labeled as a live or time-matched observation.
+Blue Marble project and terrain reference, NASA Earth Observatory
+https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/topography-bathymetry-maps/
+
+WORLD IMAGERY WAYBACK — point validation at 33.781517, -84.393972
+27 December 2026. Tile requests go directly to the provider.
+
+Release manifest, verified CORS * with Origin https://hartswf0.github.io
+https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json
+Official developer documentation https://github.com/Esri/wayback-core
+Official archive and dates https://www.esri.com/arcgis-blog/products/arcgis-living-atlas/mapping/use-world-imagery-wayback
+Viewer https://livingatlas.arcgis.com/wayback/#mapCenter=-84.393972%2C33.781517%2C17&active=10
+
+Edition ID | Published | Metadata service | z17 stop capture date | Provider | Source resolution
+10       2014-02-20   2014_r01   2011-12-28  Microsoft 0.30 m
+17825    2022-08-10   2022_r10   2022-02-12  Maxar     0.31 m
+12718    2026-12-17   2026_r12   2025-10-23  Nearmap   0.069 m
+
+Metadata applied only at 33.781517 N, 84.393972 W, zoom 17. To verify a capture,
+replace RELEASE with the service identifier from the third column.
+https://metadata.maptiles.arcgis.com/arcgis/rest/services/World_Imagery_Metadata_RELEASE/MapServer/6/query?geometry=-84.393972%2C33.781517&inSR=4326&geometryType=esriGeometryPoint&spatialRel=esriSpatialRelIntersects&returnGeometry=false&outFields=*&f=json
+Source field SRC_DATE, resolution SRC_RES. No archival tiles bundled.
+World Imagery by Esri and its imagery contributors.
+https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9
+
+Observations
+https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson
+https://api.weather.gov/stations/KPDK/observations/latest
+Solar model
+https://gml.noaa.gov/grad/solcalc/solareqns.PDF
+
+Travel graph and route logic
+https://github.com/hartswf0/unsettled-atlas/tree/main/field-study
+Perspectival Ground, Watson Hartsoe, 2026, MIT notice in stop/routes.js
+Street graph © OpenStreetMap contributors, ODbL 1.0
+https://www.openstreetmap.org/copyright
+
+Related work
+https://hartswf0.github.io/terrarium/
+https://hartswf0.github.io/in-other-worlds/
+https://hartswf0.github.io/bolas/paeleo/
+https://hartswf0.github.io/cineosis-lab/
+https://hartswf0.github.io/secondhand-motion/

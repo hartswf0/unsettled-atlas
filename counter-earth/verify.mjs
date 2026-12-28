@@ -187,3 +187,42 @@ import {harbor,gate,spawn,approach} from './quay.js'
  assert.ok(Math.abs(arc([179,25],[-179,25],.5)[0])>179.99)
  console.log('Orbit, flight, road and ship camera paths, pier braking and heading continuity passed.')
 }
+
+import * as navCheck from './navigation.js'
+import {ports} from './ports.js'
+import {stations} from './lenses.js'
+import {observations} from './vessels-live.js'
+import {avio} from './traffic.js'
+{
+ const directory=stations(JSON.parse(readFileSync(new URL('./lenses.json',import.meta.url),'utf8')))
+ assert.equal(new Set(directory.map(o=>o.id)).size,1340)
+ assert.ok(directory.every(o=>o.image.startsWith('https://')))
+ assert.equal(ports.length,3396)
+ for(const [p,name] of [[[-71.0565,42.3597],'Boston'],[[139.767,35.681],'Tokyo Ko'],[[-73.1082,40.6344],'Patchogue']]){
+  assert.equal(navCheck.orderPorts(ports,p)[0].name,name)
+ }
+ const now=Date.now(),p=[-71.05,42.35],port={name:'Boston',p}
+ const obs=(age,type=60)=>({geometry:{coordinates:p},properties:{name:'Test',type,kind:'vessel',
+  source:'aishub',position_at:new Date(now-age).toISOString(),mmsi:123456789,sog:0}})
+ const ships=observations({features:[obs(300000),obs(0,30),obs(8000)]},now)
+ assert.equal(ships.length,1)
+ assert.equal(navCheck.docked(port,navCheck.reports(ships)).o,ships[0])
+ assert.equal(navCheck.docked({p:[0,0]},navCheck.reports(ships)),null)
+ const ac={hex:'cab123',flight:'JBU546',lat:40,lon:-73,alt_baro:4100,gs:310,seen_pos:2}
+ assert.equal(avio({ac:[ac,{...ac,seen_pos:121}],now},now).length,1)
+ const frame=frameAt(p)
+ const make=(steps=[])=>({code:'Ok',routes:[{legs:[{steps}],geometry:{coordinates:[[0,0],[0,-80],[140,-80],[140,140]].map(q=>frame.geo(q))}}]})
+ assert.throws(()=>navCheck.buildRoute(make([{mode:'ferry'}]),p,port),/ferry/)
+ assert.throws(()=>navCheck.buildRoute(make(),[0,0],port),/100 km/)
+ assert.throws(()=>navCheck.buildRoute(make(),p,{p:[0,0]}),/coastal/)
+ for(const dt of [.05,1/60,1/120]){
+  const route=navCheck.buildRoute(make(),p,port),car={speed:0,yaw:0,odo:0}
+  for(let j=0;j<120/dt&&!route.arrived;j++){
+   navCheck.guide(car,route,frame,true,dt)
+   assert.ok(Math.min(Math.abs(car.x),Math.abs(car.z+80),Math.abs(car.x-140))<.005)
+  }
+  assert.ok(route.arrived&&car.speed===0&&Math.abs(car.odo-route.meters)<.001)
+  assert.ok(gap(frame.geo([car.x,car.z]),route.end)<.001)
+ }
+ console.log('Local drop, port ranking, road turns, braking, ferry rejection, cameras and report age passed.')
+}

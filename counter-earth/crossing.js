@@ -2,13 +2,16 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.modul
 import {clamp,D,wrap,stop} from './earth.js'
 import {R,ease,mix,turn,transfer,gap,arc} from './course.js'
 import {surface} from './surface.js'
-import {traffic,position,fresh,age,details,paths,colors,trail,cameraFrame} from './traffic.js'
+import {traffic,position,fresh,age,details,paths,colors,trail,cameraFrame} from './traffic.js?v=coast1'
 import {jet} from './jet.js'
 import {vessel} from './vessel.js'
 import {rover} from './rover.js'
 import {quay,PORT,approach} from './quay.js'
 import {move} from './motion.js'
 import {nearest} from './district.js'
+import {ports} from './ports.js'
+import {orderPorts,reports,docked,withShips,requestRoute,guide,heading,ribbon,course,sample} from './navigation.js'
+
 
 const $=id=>document.getElementById(id), canvas=$('earth'),overlay=$('labels'),ctx=overlay.getContext('2d')
 const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
@@ -49,7 +52,7 @@ const port=quay(T)
 align(port.root,PORT);scene.add(port.root)
 const pier=port.d.frame.geo(port.gate)
 const ground=(p,name)=>({p,name,alt:0,yaw:0,k:3})
-const planet=ground([15,43],'Counter Earth')
+const planet=ground([-49,37],'Counter Earth')
 const feet=n=>Math.round(n*3.28084).toLocaleString('en-US')+' ft'
 const length=n=>n<1000?Math.round(n)+' m':(n/1000).toLocaleString('en-US',{maximumFractionDigits:n>100000?0:1})+' km'
 const coord=p=>p[1].toFixed(4)+'°, '+p[0].toFixed(4)+'°'
@@ -63,13 +66,13 @@ let searchKind=0,hits=[],suggested=null,ship=null,underway=null,nearby=null,refr
 function say(text,time=3){notice=text;until=performance.now()+time*1000}
 function vehicle(o){
  if(vehicles.has(o.id))return vehicles.get(o.id)
- const small=o.k===1&&(o.type==='Boston ferry'||gap(o.p,PORT)<3000&&o.type==='Passenger')
+ const small=o.k===1&&(o.small||o.type==='Boston ferry'||gap(o.p,PORT)<3000&&o.type==='Passenger')
  const model=o.k?vessel(T,small?'Boston ferry':o.type):jet(T)
  const base=new T.Group(),body=new T.Group()
  base.add(body);body.add(model.root,model.interior);scene.add(base)
  const a={id:o.id,k:o.k,name:o.name,o,p:position(o),alt:o.k?.2:Math.max(35,o.alt??3000),yaw:dir(o)*D,model,base,body,history:[o]}
  vehicles.set(o.id,a)
- if(!a.k)trail(o).then(path=>{a.history=[...path.filter(f=>f.at<a.history[0].at),...a.history].slice(-1200)}).catch(()=>{})
+ if(!a.k&&!o.provider)trail(o).then(path=>{a.history=[...path.filter(f=>f.at<a.history[0].at),...a.history].slice(-1200)}).catch(()=>{})
  return a
 }
 function remove(a){
@@ -94,15 +97,27 @@ function refreshTracks(k){
  if($('drawer').open&&searchKind===k&&!$('directory').hidden)results()
 }
 const feeds=traffic(refreshTracks,()=>true)
+feeds.center=()=>active.p
+// Suggest a different nearby traffic corridor on each visit. The selection
+// only changes the invitation. Any aircraft may be picked.
+const sessionSeed=Math.random(),regions=[[-71.04,42.36],[-74.02,40.69],[-122.35,47.60],[-122.4,37.8],[4.45,51.9],[-.07,51.51],[10.73,59.9],[139.76,35.62],[151.2,-33.86]]
+const startRegion=regions[Math.floor(sessionSeed*regions.length)]
+planet.p=startRegion.slice()
 function recommend(){
  let d=Infinity,pick
+ const center=active===planet?planet.p:startRegion
  for(const o of feeds.rows[0]){
-  if(!fresh(o)||!(o.alt>400&&o.ms>40)||o.course==null)continue
-  const dist=gap(o.p,PORT)+(Date.now()-o.at>45000?150000:0)
+  if(!fresh(o)||!(o.alt>200&&o.ms>32)||o.course==null)continue
+  const dist=gap(position(o),center)+(Date.now()-o.at>45000?6000:0)
   if(dist<d){pick=o;d=dist}
  }
  suggested=pick
- let closest=Infinity,next,moving=Infinity,local=450,alongside
+ if(roaming)roaming.port.report=docked(roaming.port,reports(feeds.rows[1]))
+ if(active.k===0&&targetPort&&gap(active.p,targetPort.p)>800){
+  const best=orderPorts(ports,active.p)[0]
+  if(best.name!==targetPort.name)localPorts(active.p)
+ }
+ let closest=Infinity,next,moving=Infinity,local=roaming?.nav?.arrived?5500:550,alongside
  underway=null
  for(const o of feeds.rows[1]){
   if(!fresh(o))continue
@@ -113,7 +128,7 @@ function recommend(){
   }
   if(roaming){
    const distance=gap(p,roaming.p)
-   if(distance<local){local=distance;alongside=o}
+   if(distance<local&&(!roaming.nav?.arrived||gap(roaming.nav.port.p,p)<3500)){local=distance;alongside=o}
   }
   if(dist<closest){next=o;closest=dist}
  }
@@ -163,7 +178,7 @@ const car=wagon(port)
 let roaming=null,clock=performance.now()
 function brake(){
  pressed.clear();pulses.clear();clock=performance.now()
- if(active.k===4){active.s.speed=active.s.steer=active.s.accel=0}
+ if(active.k===4){active.cruise=false;active.s.speed=active.s.steer=active.s.accel=0}
  showPedals()
 }
 function driving(){return active.k===4&&!leg&&range<130&&!$('drawer').open}
@@ -172,9 +187,28 @@ function drive(){
  clock=now
  if(!driving())return
  const a=active,{patch,s}=a
- patch.extend?.(s)
+ const n=a.nav
+ if(n&&(held('right')||held('left')||held('back'))&&!a.manual){
+  a.manual=true;a.cruise=false;n.rate=1;desired=9.2
+ }
+ const guided=n&&!a.manual&&!n.arrived
+ if(guided){
+  const fast=n.rate>12
+  const throttle=held('go')||a.cruise
+  const before=n.at
+  const time=seconds*(throttle?n.rate:1)
+  for(let left=time;left>0&&!n.arrived;left-=.05)guide(s,n,patch.d.frame,throttle,Math.min(.05,left))
+  a.covered+=n.at-before
+  if(fast&&throttle&&!n.arrived)desired=92
+  if(n.arrived){
+   a.cruise=false;desired=12;n.rate=1;refreshAt=0;drift=1
+  }
+  for(const [k,t] of pulses)if(t<=seconds)pulses.delete(k);else pulses.set(k,t-seconds)
+ }
+ patch.extend?.(s,!!guided,!!guided&&n.rate>12&&s.speed>0)
+ if(n&&(a.drawFrame!==patch.d.frame||Math.abs(n.at-a.drawAt)>600))paintRoute(a)
  if(patch!==port)align(patch.root,patch.d.frame.ll)
- for(let time=seconds;time>0;time-=1/45){
+ if(!guided&&(!n?.arrived||a.manual))for(let time=seconds;time>0;time-=1/45){
   const dt=Math.min(time,1/45)
   let turn=+held('right')-held('left')
   const before=s.odo
@@ -191,7 +225,10 @@ function drive(){
  if(a===car&&a.gap<10&&!a.manual&&s.speed<.1&&!a.arrived){
   a.arrived=true;drift=1
  }
- if(drift&&!a.manual){
+ if(drift&&a===roaming&&n?.arrived){
+  const bearing=course(a.p,nearby?.p||n.port.p)
+  orbit+=turn(bearing-a.yaw-orbit)*(1-Math.exp(-1.65*seconds))
+ }else if(drift&&!a.manual){
   const [x,z]=port.d.frame.local(boardable().p)
   const bearing=Math.atan2(x-s.x,s.z-z)
   orbit+=turn(bearing-a.yaw-orbit)*(1-Math.exp(-1.8*seconds))
@@ -225,10 +262,11 @@ function view(a,r,look=0,angle=0){
  const view={p:a.p,alt:a.alt,r,yaw:a.yaw+look,pitch:1.56,x:0,z:0}
  if(a.k===4){
   view.pitch=mix(.295,1.52,far)
-  const u=a===car?reveal*(1-far):0
+  const u=a===car||a.nav?.arrived?reveal*(1-far):0
   // Look across the parked car to the actual berth. Rise above the ticket booth.
   view.pitch+=u*.125
-  view.r*=1+1.32*u
+  view.r*=1+(a===car?1.32:2.7)*u
+  if(a.nav?.arrived)view.pitch+=.18*u
   view.z=-mix(1.8*Math.cos(a.yaw),5*Math.cos(view.yaw),u)
   view.x=mix(1.8*Math.sin(a.yaw),5*Math.sin(view.yaw),u)
  }else if(ride(a)){
@@ -239,7 +277,7 @@ function view(a,r,look=0,angle=0){
   view.x=(x*Math.cos(a.yaw)-z*Math.sin(a.yaw))*enter
   view.z=(z*Math.cos(a.yaw)+x*Math.sin(a.yaw))*enter
   view.alt+=mix(a.k?m.radius*.14:0,y,enter)
-  const sight=(a.k?.27:.38)+(h<510?.074:0)
+  const sight=(a.k?.35:.38)+(h<720?.05:0)
   view.pitch=mix(mix(.36,1.52,far),sight,enter)+.58*(enter-pass)
   // Lift over the cabin and then descend through the roof.
   view.alt+=m.radius*(a.k?.38:.62)*Math.sin(Math.PI*pass)
@@ -291,11 +329,11 @@ function space(){
 }
 function camera(t,dt){
  let f
- const parked=active===car&&car.gap<12&&!car.manual&&car.s.speed<.1
+ const parked=active===car&&car.gap<12&&!car.manual&&car.s.speed<.1||active.nav?.arrived&&!active.manual
  reveal+=((parked?1:0)-reveal)*(1-Math.exp(-2*dt))
  if(leg){
   const m=leg,ex=m.exit?(reduced?.35:1):0,clock=(t-m.start)/1000
-  if(clock<ex){
+  if(m.exit&&clock<ex){
    const u=ease(clock/ex)
    f=view(m.exit,mix(m.oldRange,normal(m.exit),u),m.orbit*(1-u),m.tilt*(1-u))
    m.from=f
@@ -334,8 +372,8 @@ function camera(t,dt){
  for(const a of vehicles.values())a.base.visible=a.base.position.distanceTo(cam.position)<65000
  // A modeled tender must never block or be mistaken for the reported ferry.
  if(ship&&fresh(ship.o)&&gap(ship.p,PORT)<175&&active!==launch&&leg?.prev!==launch)launch.base.visible=false
- port.root.visible=port.root.position.distanceTo(cam.position)<11500
- if(roaming)roaming.patch.root.visible=roaming.patch.root.position.distanceTo(cam.position)<11500
+ port.root.visible=port.root.position.distanceTo(cam.position)<11500&&!(roaming&&active!==car&&gap(roaming.p,PORT)<950)
+ if(roaming)roaming.patch.root.visible=roaming.patch.root.position.distanceTo(cam.position)<11500&&active!==car
 }
 function drivePort(){
  go(car)
@@ -349,58 +387,117 @@ function newRun(){
  go(car)
 }
 function cancelRequest(){routeRequest?.abort();routeRequest=null}
+let ordered=[],targetPort=null
+function localPorts(p){
+ ordered=orderPorts(ports,p)
+ targetPort=ordered[0]
+ feeds.watchPort(targetPort.p)
+}
+function paintRoute(a){
+ if(a.path){a.path.removeFromParent();a.path.geometry.dispose();a.path.material.dispose()}
+ a.drawFrame=a.patch.d.frame;a.drawAt=a.nav.at
+ a.path=ribbon(T,a.nav,a.drawFrame);a.patch.root.add(a.path)
+}
+function setRoute(a,nav){
+ a.s.yaw=heading(nav,0)
+ a.nav=nav;a.manual=false;a.cruise=false
+ a.patch.prepareHarbor?.(nav.end)
+ a.s.speed=0;a.s.steer=0
+ paintRoute(a)
+ syncCar(a,0)
+}
 async function dropHere(p){
  if(routeRequest){cancelRequest();hud();return}
- if(gap(p,PORT)<610){drivePort();return}
+ localPorts(p)
+ const destination=targetPort
+ const pin={...ground(p.slice(),'Drop point'),k:5}
+ // Capture the subpoint at the tap, even if the plane keeps moving.
+ go(pin,360)
  const ctl=routeRequest=new AbortController()
+ const signal=AbortSignal.any([ctl.signal,AbortSignal.timeout(43000)])
  hud()
  try{
-  const {roads}=await import('./roam.js')
-  const patch=await roads(T,p,AbortSignal.any([ctl.signal,AbortSignal.timeout(35000)]))
+  await Promise.race([feeds.watchPort(destination.p),new Promise(resolve=>setTimeout(resolve,2800))])
+  signal.throwIfAborted()
+  const [{roads},nav]=await Promise.all([import('./roam.js?v=coast1'),requestRoute(p,destination,reports(feeds.rows[1]),signal).catch(()=>null)])
+  signal.throwIfAborted()
+  const patch=await roads(T,p,signal,nav)
   if(ctl.signal.aborted){patch.dispose();return}
-  if(roaming&&active===roaming){
-   // Retain the departure district until we are clear.
-   archive=roaming
-  }else roaming?.patch.dispose()
+  if(roaming)archive=roaming
   scene.add(patch.root);align(patch.root,patch.d.frame.ll)
-  roaming=wagon(patch);routeRequest=null;refreshAt=0;go(roaming)
-  if(patch.distanceM>210)say('Nearest road found · '+length(patch.distanceM)+' from drop',6)
+  roaming=wagon(patch)
+  roaming.drop=p;roaming.port=destination
+  if(nav)setRoute(roaming,nav)
+  routeRequest=null;refreshAt=0;go(roaming)
+  if(!nav)say('No connected route yet · Choose a harbor or drive freely',9)
+  else if(patch.distanceM>60)say('Road '+length(patch.distanceM)+' from the drop point',8)
  }catch(err){
   if(!ctl.signal.aborted){
-   say(err.message.startsWith('No mapped')?'No mapped road nearby · Try the harbor':'Road data unavailable · Helsinki is ready',5)
+   pin.problem=err.message.startsWith('No mapped')?'No mapped road within 100 km':'Road data unavailable here'
    routeRequest=null;hud()
   }
  }
+}
+async function reroute(port){
+ const a=active
+ if(a!==roaming||!port)return
+ brake();cancelRequest();drift=0;desired=9.2
+ const ctl=routeRequest=new AbortController()
+ try{
+  await Promise.race([feeds.watchPort(port.p),new Promise(resolve=>setTimeout(resolve,2800))])
+  ctl.signal.throwIfAborted()
+  const nav=await requestRoute(a.p,port,reports(feeds.rows[1]),ctl.signal)
+  if(ctl.signal.aborted||a!==active)return
+  if(gap(nav.start,a.p)>60)throw Error('Drive closer to a public road')
+  a.port=port;setRoute(a,nav)
+  until=0
+ }catch(err){
+  if(!ctl.signal.aborted)say('No connected drive · Try another harbor',5)
+ }finally{if(routeRequest===ctl)routeRequest=null}
 }
 function landFromFlight(){dropHere(active.p.slice())}
 function board(a){
  if(!vehicles.has(a.id))a=vehicle(a.o)
  if(active.k===4)a.parked=active
+ if(!a.local)feeds.watchPort(a.p)
  go(a,normal(a),true)
 }
 function returnToCar(a){
  if(a.parked&&a.parked===roaming)go(roaming)
- else drivePort()
+ else if(a.parked===car)drivePort()
+ else dropHere(a.p.slice())
 }
 function boardable(){return ship&&fresh(ship.o)?ship:launch}
-function via(o){if(o.k===2)go({...o,alt:12,yaw:0},165);else go(vehicle(o))}
+function via(o){
+ if(o.k===2)go({...o,alt:12,yaw:0},165)
+ else{if(!o.k)localPorts(position(o));else feeds.watchPort(o.p);go(vehicle(o))}
+}
 const media=$('image')
-let mediaSrc=null
+let mediaSrc=null,mediaTimer
 function closeImage(){
+ clearTimeout(mediaTimer)
  media.replaceChildren();$('frame').hidden=true
  if(mediaSrc)URL.revokeObjectURL(mediaSrc);mediaSrc=null
 }
-async function openImage(a){
- $('frame').hidden=false
- label('caption',a.provider+' · requesting image')
+async function openImage(a,refresh=false){
+ if(!refresh){
+  $('frame').hidden=false
+  label('caption',a.provider+' · requesting image')
+ }
  try{
-  const file=await cameraFrame(a,!!a.video)
+  if(refresh&&document.hidden)return
+  const latest=feeds.rows[2].find(o=>o.id===a.id)||a
+  const file=await cameraFrame(latest,!!a.video)
   if(active!==a||$('frame').hidden){URL.revokeObjectURL(file.url);return}
   const el=document.createElement(a.video?'video':'img')
   if(a.video)el.muted=el.autoplay=el.playsInline=el.loop=true
+  if(mediaSrc)URL.revokeObjectURL(mediaSrc)
   el.src=mediaSrc=file.url;media.replaceChildren(el)
   label('caption',a.provider+' · '+age(file.at)+(a.video?' · clip':''))
- }catch{if(active===a)label('caption','Image unavailable')}
+ }catch{if(active===a)label('caption',mediaSrc?'Previous image · refresh failed':'Image unavailable')}
+ finally{
+  if(active===a&&!$('frame').hidden)mediaTimer=setTimeout(()=>openImage(a,true),1000*Math.max(90,a.refresh||300))
+ }
 }
 $('dismiss').onclick=closeImage
 function projected(p,alt=0){
@@ -435,6 +532,10 @@ function draw(){
     const a=boardable()
     plate(projected(a.p,6),a.name,'#83edff',()=>board(a))
    }
+  }else if(active.nav&&!active.nav.arrived){
+   const nav=active.nav
+   const p=sample(nav,Math.min(nav.meters,nav.at+Math.max(20,r*.6)))
+   plate(projected(p,2.6),'⚓  '+length(nav.meters-nav.at),'#ffbf6e')
   }else if(nearby&&fresh(nearby.o)){
    const v=nearby
    plate(projected(v.p,6),v.name,'#83edff',()=>board(v))
@@ -443,7 +544,7 @@ function draw(){
  }
  if(r<260&&!leg)return
  const cells=new Set()
- for(const k of [1,2,0]){
+ for(const k of [1,0,2]){
   const rows=feeds.rows[k]
   for(const o of rows){
    if(active.id===o.id||!fresh(o))continue
@@ -472,8 +573,10 @@ function draw(){
   ctx.strokeStyle=colors[a.k];ctx.lineWidth=2;ctx.stroke()
   plate(projected(a.p,a.alt),a.name,colors[a.k],()=>go(a))
  }else if(active===planet){
-  const p=projected(PORT,4)
-  if(p)plate(p,'HELSINKI  ↘','#ffbc71',drivePort)
+  if(suggested&&range>300000){
+   const o=suggested
+   plate(projected(position(o),o.alt),o.name+'  ↘',colors[0],()=>via(o))
+  }
  }
 }
 function hud(){
@@ -487,14 +590,17 @@ function hud(){
   if(range<90000){
    n='Earth · '+length(range);info=coord(a.p)
    primary='Drive here';choice=()=>dropHere(a.p.slice())
-   other='Harbor';otherAction=drivePort;hint='Drag to move · Pinch to approach'
+   other='Cameras';otherAction=()=>browse(2);hint='Drag to move · Pinch to approach'
   }else{
    primary=suggested?'Follow '+suggested.name:'Find a flight'
-   choice=()=>suggested?via(suggested):browse(0)
-   other='Harbor road';otherAction=drivePort
+   const pick=suggested;choice=()=>pick?via(pick):browse(0)
+   other='Cameras';otherAction=()=>browse(2)
    hint='Tap a plane or ship · Pinch to zoom'
   }
-  sourceLine='Blue Marble · planedata.io · OpenSky · Fintraffic · MBTA'
+  if(feeds.rows[0][0]?.provider==='AvioADSB'){
+   sourceLine='AvioADSB · CC BY-NC 4.0 · Open Waters · Fintraffic'
+   hint='Flight sample · A320s and regional reports'
+  }else sourceLine='Blue Marble · OpenSky · Fintraffic · Open Waters · MBTA'
  }else if(ride(a)){
   const o=a.o,sec=(Date.now()-o.at)/1000
   const phase=!fresh(o)?'STALE':sec>(a.k?90:45)?'LAST REPORT':position(o)!==o.p?'ESTIMATE':a.k?'AIS REPORT':'FLIGHT FIX'
@@ -508,20 +614,28 @@ function hud(){
    primary=first?'Pull outside':a.k?'Step on deck':'Enter cockpit'
    choice=()=>{desired=normal(a)*(first?1:.05);centerLook=true}
    if(a.k){
-    other='Return to car';otherAction=()=>returnToCar(a)
-    hint=a.local?'Illustrative launch at Market Square':length(gap(a.parked===roaming&&roaming?roaming.p:pier,a.p))+(a.parked===roaming&&roaming?' from car':' from Helsinki pier')+' · '+o.type
+    const parked=a.parked===car||a.parked&&a.parked===roaming
+    other=parked?'Return to car':'Drive ashore';otherAction=()=>returnToCar(a)
+    hint=a.local?'Illustrative launch at Market Square':(parked?length(gap(a.parked.p,a.p))+' from car · ':coord(a.p)+' · ')+o.type
    }else{
-    other='Drop to harbor';otherAction=drivePort
-    hint=length(gap(a.p,pier))+' to Helsinki · Tap altitude to drop below'
+    other='Drop below';otherAction=landFromFlight
+    hint=targetPort?'⚓ '+targetPort.name+' · '+length(gap(a.p,targetPort.p))+' from drop':'Tap Drop below to find a road'
    }
   }
-  sourceLine=a.local?'Modeled harbor · Esri · © OpenStreetMap':(a.k?(o.id.startsWith('mb-')?'MBTA':'Fintraffic · CC BY 4.0'):'planedata.io · OpenSky')+' · 3D model · Esri'
+  sourceLine=a.local?'Modeled harbor · Esri · © OpenStreetMap':(a.k?o.provider||(o.id.startsWith('mb-')?'MBTA':'Fintraffic · CC BY 4.0'):o.provider?'AvioADSB · CC BY-NC 4.0':'planedata.io · OpenSky')+' · 3D model · Esri'
  }else if(a.k===2){
   status='PUBLIC CAMERA';info=coord(a.p);primary='Drive here';choice=()=>dropHere(a.p)
-  other='Harbor';otherAction=drivePort
+  other='Cameras';otherAction=()=>browse(2)
+  sourceLine=a.provider+' · Esri · © OpenStreetMap'
+ }else if(a.k===5){
+  status='DROP POINT';info=coord(a.p)
+  hint=a.problem||'Finding the nearest road'
+  primary='Retry drop';choice=()=>dropHere(a.p)
+  other='Space';otherAction=space
+  if(targetPort&&a.problem){primary='Coast · '+targetPort.name;choice=()=>dropHere(targetPort.p)}
  }else{
   const {s,patch}=a
-  n=nearest(s.x,s.z,patch.d.names)?.r.name||'Atlas car'
+  n=nearest(s.x,s.z,patch.d.names)?.r.name||a.nav?.port.name||'Atlas car'
   status=a===car?'HELSINKI · MARKET SQUARE':'FIELD DRIVE'
   info=length(a.covered)+' driven'
   if(!driving()){
@@ -546,19 +660,45 @@ function hud(){
     if(a.manual){other='Restart approach';otherAction=newRun}
    }
   }else{
-   hint=s.hit?'Reverse or steer clear':'Hold GO · Steer with arrows'
-   primary='Helsinki harbor';choice=drivePort
-   other='Ships';otherAction=()=>browse(1)
-   if(nearby&&fresh(nearby.o)){
-    const v=nearby
-    primary='Board '+v.name;choice=()=>board(v)
-    hint=length(gap(v.p,a.p))+' to '+v.name+' · '+age(v.o.at)
+   const nav=a.nav,dest=a.port
+   sourceLine='OSRM · © OpenStreetMap (ODbL) · OpenFreeMap · Esri'
+   status='⚓ '+dest.name
+   const v=nearby&&fresh(nearby.o)?nearby:null
+   if(nav&&!a.manual&&!nav.arrived){
+    const left=nav.meters-nav.at
+    const live=dest.report
+    info=length(left)+' to harbor · '+length(a.covered)+' driven'
+    if(a.covered<1)info=length(a.patch.distanceM)+' from drop · '+length(left)+' by road'
+    hint=live&&fresh(live.o)?live.o.name+' · '+age(live.o.at)+' at '+dest.name:'No recent ship at '+dest.name+' · Tap ⚓ for options'
+    primary=a.cruise?'Pause drive':'Drive to harbor'
+    choice=()=>{drive();a.cruise=!a.cruise;if(!a.cruise){s.speed=0;desired=9.2}}
+    other='Speed ×'+nav.rate
+    otherAction=()=>{
+     drive()
+     nav.rate=nav.rate===1?8:nav.rate===8?40:nav.rate===40&&nav.meters>30000?200:1
+     desired=nav.rate>12?92:nav.rate>1?23:9.2
+    }
+   }else{
+    hint=s.hit?'Reverse or steer clear':nav?.arrived&&!a.manual?'At '+dest.name+' · No recent ship within reach':'Hold GO or choose a connected route'
+    primary=nav?.arrived&&!a.manual?'Other harbors':'Route to '+dest.name
+    choice=nav?.arrived&&!a.manual?()=>browse(4):()=>reroute(dest)
+    other='Harbors';otherAction=()=>browse(4)
+    if(v){
+     primary='Board '+v.name;choice=()=>board(v)
+     hint=length(gap(v.p,a.p))+' to '+v.name+' · '+age(v.o.at)
+    }else if(nav?.arrived&&!a.manual){other='Ships';otherAction=()=>browse(1)}
    }
   }
   label('speed',Math.round(Math.abs(s.speed)*3.6)+'')
  }
- if(routeRequest){other='Cancel drop';otherAction=cancelRequest;hint='Finding a road near your drop point'}
- if(performance.now()<until)hint=notice
+ const road=a===roaming&&driving()
+ $('harbors').hidden=!road
+ if(routeRequest){
+  primary='';other=road?'Cancel route':'Cancel drop'
+  otherAction=()=>{cancelRequest();if(a.k===5)a.problem='Drop paused';hud()}
+  hint=road?'Checking the road route':(targetPort?'Roads below · ⚓ '+targetPort.name:'Finding a road')
+ }
+ if(performance.now()<until&&!leg)hint=notice
  label('name',n);label('status',status);label('metrics',info)
  label('hint',hint);label('credit',sourceLine)
  $('metrics').disabled=!!leg||active.k!==0
@@ -649,6 +789,7 @@ window.addEventListener('resize',()=>{
 function browse(k){
  brake();searchKind=k;$('query').value=''
  $('notes').hidden=k>=0;$('directory').hidden=k<0
+ if(k===4)ordered=orderPorts(ports,active.p)
  if(k>=0)results()
  if(!$('drawer').open)$('drawer').showModal()
  $('drawer').scrollTop=0
@@ -662,23 +803,51 @@ function results(){
   out.append(b)
  }
  ;[...$('filters').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===k))
- $('query').placeholder=['Flight or airport','Name or vessel type','City or source','Place or latitude, longitude'][k]
- if(k===3){
+ $('query').placeholder=['Flight or airport','Name or vessel type','City or source','Place or latitude, longitude','Search harbors'][k]
+ if(k===4){
+  const ships=reports(feeds.rows[1])
+  let count=0
+  if(!q&&active===roaming){
+   const [live]=withShips(ordered.filter(p=>p.d<1000000),ships,1)
+   if(live&&live!==ordered[0]){
+    const v=docked(live,ships)
+    add('⚓ '+live.name+' · '+v.o.name,length(live.d)+' direct · nearest known report · '+age(v.o.at),()=>reroute(live))
+   }
+  }
+  for(const port of ordered){
+   if(!port.name.toLowerCase().includes(q))continue
+   const v=docked(port,ships)
+   add(port.name,length(port.d)+' direct · '+(v?v.o.name+' · '+age(v.o.at):'Check reports'),()=>active===roaming?reroute(port):dropHere(port.p))
+   if(++count===50)break
+  }
+ }else if(k===3){
   const places=[['Helsinki harbor',PORT],['At the Stop · Atlanta',stop],['Chamelecón',[-88.031,15.439]],['London',[-.1348,51.5096]],['Tokyo',[139.767,35.681]],['Nairobi',[36.8219,-1.2921]]]
   const parts=q.split(/[, ]+/)
   if(parts.length===2&&parts.every(Boolean)&&Math.abs(+parts[0])<84&&Math.abs(+parts[1])<=180)add('Drive here',q,()=>dropHere([+parts[1],+parts[0]]))
   if(roaming)add('Return to parked car',coord(roaming.p),()=>go(roaming))
   for(const [name,p] of places)if(name.toLowerCase().includes(q))add(name,coord(p),()=>p===PORT?drivePort():dropHere(p))
  }else{
-  const near=range>1e6?PORT:active.p
+  const near=active.p
   const rows=feeds.rows[k].filter(o=>fresh(o)&&[o.name,o.from,o.to,o.type,o.provider].join(' ').toLowerCase().includes(q))
   const sorted=rows.map(o=>[gap(o.p,near),o]).sort((a,b)=>a[0]-b[0])
-  for(const [d,o] of sorted.slice(0,60)){
+  let offset=0
+  const more=()=>{
+   out.lastElementChild?.matches('.more')&&out.lastElementChild.remove()
+   for(const [d,o] of sorted.slice(offset,offset+60)){
    add(o.name+(o.from&&o.to?' · '+o.from+' → '+o.to:''),length(d)+' · '+details(o),()=>via(o))
+   }
+   offset+=60
+   if(offset<sorted.length){
+    const next=document.createElement('button')
+    next.className='more';next.textContent='Show more · '+(sorted.length-offset)+' remaining'
+    next.onclick=more;out.append(next)
+   }
   }
+  more()
  }
  if(!out.childElementCount)out.textContent=feeds.status[k]||'No matching reports'
 }
+$('harbors').onclick=()=>browse(4)
 $('list').onclick=()=>browse(active.k===1?1:0)
 $('about').onclick=()=>browse(-1)
 $('close').onclick=()=>$('drawer').close()
@@ -692,9 +861,9 @@ function frame(t){
  last=t;elapsed+=dt
  if(elapsed>=refreshAt)recommend()
  if(init){
-  if(init==='#deck'&&ship){board(ship);init=''}
-  if(init==='#cockpit'&&suggested){board(vehicle(suggested));init=''}
-  if(init==='#drive'){drivePort();init=''}
+  if(init==='#deck'&&feeds.rows[1].length){board(vehicle(feeds.rows[1].reduce((a,b)=>gap(a.p,planet.p)<gap(b.p,planet.p)?a:b)));init=''}
+  if(init==='#cockpit'&&suggested){localPorts(position(suggested));board(vehicle(suggested));init=''}
+  if(init==='#drive'&&suggested){dropHere(position(suggested));init=''}
   if(/^#drive=/.test(init)){const [lat,lon]=init.slice(7).split(',').map(Number);if(Math.abs(lat)<84&&Math.abs(lon)<=180)dropHere([lon,lat]);init=''}
   if(init==='#land'){browse(3);init=''}
  }

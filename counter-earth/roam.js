@@ -1,7 +1,7 @@
 // Local roads and buildings in metres, x east and -z north. The caller
 // mounts root at the surface normal of d.frame.ll, not the requested fix.
 // Surface data is prepared before the flight camera starts its descent.
-import {district,span,startPose,transfer,frameAt,inside,projectOn} from './district.js'
+import {district,decode,span,startPose,transfer,frameAt,inside,projectOn} from './district.js'
 import {findRoads} from './roadfinder.js'
 import {avenue} from './avenue.js'
 import {blocks} from './blocks.js'
@@ -210,44 +210,81 @@ async function landing(ll,signal){
 // Hold the returned handle. Call extend(s) every driving frame with the
 // live vehicle state; on a frame change read d.frame.ll and land again.
 // signal cancels preparation. Call dispose() when discarding a loaded car.
-export async function roads(T,ll,signal){
+export async function roads(T,ll,signal,nav){
  if(!ll.every(Number.isFinite)||Math.abs(ll[1])>84)throw Error('Outside street coverage')
  const owner=new AbortController()
  const life=owner.signal,load=signal??life
  load.throwIfAborted()
- const {d,spawn}=await landing(ll,load)
+ // OSRM's snapped first vertex is itself on the routable road graph.
+ // Keep it if detail tiles fail, with the true line over imagery.
+ const {d,spawn}=nav?{
+  d:await district(nav.start,AbortSignal.any([load,AbortSignal.timeout(8200)])).catch(()=>decode(frameAt(nav.start),[])),
+  spawn:{x:0,z:0,yaw:0}
+ }:await landing(ll,load)
  load.throwIfAborted()
  const root=new T.Group()
- let current=await assemble(T,d,load),busy=false,retryAt=0,incoming=null
+ const blank=()=>({group:new T.Group(),land:{obstacles:[]}})
+ let current=d.roads.length?await assemble(T,d,load):blank(),busy=false,retryAt=0,incoming=null
  if(load.aborted){release(current.group);load.throwIfAborted()}
- const api={root,d,land:current.land,spawn,update(){},extend,dispose,
+ let harbor=null,preparing
+ const api={root,d,land:current.land,spawn,update(){},extend,dispose,prepareHarbor,
   distanceM:distance(ll,d.frame.geo([spawn.x,spawn.z]))}
  root.add(current.group)
  function dispose(){
   if(life.aborted)return
   owner.abort();release(current.group)
+  if(harbor)release(harbor.group)
   if(incoming)release(incoming.group)
   release(root)
  }
- function extend(s){
-  if(incoming&&!life.aborted)commit(s)
-  if(busy||life.aborted||Math.max(Math.abs(s.x),Math.abs(s.z))<220||performance.now()<retryAt)return
+ // Keep at most one additional destination ready. Accelerated travel can
+ // cross a whole city faster than the network can supply street details.
+ async function prepareHarbor(point){
+  preparing?.abort()
+  if(harbor){release(harbor.group);harbor=null}
+  if(distance(point,api.d.frame.ll)<150&&api.d.roads.length)return
+  preparing=new AbortController()
+  const signal=AbortSignal.any([life,preparing.signal,AbortSignal.timeout(22000)])
+  try{
+   const next=await district(point,signal)
+   if(!next.roads.length||signal.aborted)return
+   const candidate=await assemble(T,next,signal)
+   if(signal.aborted){release(candidate.group);return}
+   harbor={...candidate,d:next}
+  }catch{/* normal street streaming retries on arrival */}
+ }
+ function extend(s,guided=false,fast=false){
+  if(harbor&&guided&&distance(api.d.frame.geo([s.x,s.z]),harbor.d.frame.ll)<150){
+   if(incoming)release(incoming.group)
+   incoming=harbor;harbor=null
+  }
+  if(incoming&&!life.aborted)commit(s,guided)
+  // Guided travel can outpace the tile requests. Rebase continuously and
+  // preserve the physical line in a lightweight frame over the imagery.
+  if(guided&&Math.max(Math.abs(s.x),Math.abs(s.z))>370){
+   const ll=api.d.frame.geo([s.x,s.z])
+   release(current.group);current=blank()
+   api.land=current.land;api.d=decode(frameAt(ll),[])
+   s.x=s.z=0
+  }
+  if(fast)return
+  if(busy||life.aborted||api.d.roads.length&&Math.max(Math.abs(s.x),Math.abs(s.z))<175||performance.now()<retryAt)return
   busy=true
   swap(s).catch(()=>{retryAt=performance.now()+8000}).finally(()=>{busy=false})
  }
  async function swap(s){
   const frame=api.d.frame
   const next=await district(frame.geo([s.x,s.z]),AbortSignal.any([life,AbortSignal.timeout(15000)]))
-  if(life.aborted||Math.max(Math.abs(s.x),Math.abs(s.z))<175)return
+  if(life.aborted||api.d.frame!==frame)return
   if(!next.roads.length)throw Error('No road data')
   const candidate=await assemble(T,next,life)
-  if(life.aborted){release(candidate.group);return}
+  if(life.aborted||api.d.frame!==frame){release(candidate.group);return}
   incoming={...candidate,d:next}
  }
- function commit(s){
+ function commit(s,guided){
   const next=incoming.d
   const pose=transfer(api.d.frame,next.frame,s,[])
-  if(Math.hypot(pose.x,pose.z)>192||contact(pose.x,pose.z,s.yaw,next,incoming.land.obstacles)){
+  if(Math.hypot(pose.x,pose.z)>235||!guided&&contact(pose.x,pose.z,s.yaw,next,incoming.land.obstacles)){
    release(incoming.group);incoming=null;retryAt=performance.now()+3000
    return
   }

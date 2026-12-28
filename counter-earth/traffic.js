@@ -1,4 +1,6 @@
 // Observation times always come from the provider. No simulated fallback dots.
+import {lenses} from './lenses.js'
+import {jobs as vesselJobs,watchPort} from './vessels-live.js'
 import {D,wrap,clamp} from './earth.js'
 const commercial=/^(AAL|DAL|FFT|SWA|UAL|JBU|EIN|BAW|DLH|FIN|UAE|AFR|QFA|ACA|ANA|ASA|SAS|EZY|RYR|KLM|THY|JAL|SIA|QTR|ETD|CPA|CAL|CES|CCA|CSN|KAL|AAR|TAP|IBE|VLG|WZZ|EZU|NKS|WJA|SKW|RPA|ENY|EDV|JIA|PDT|JZA|HAL|VOZ|JST|ANZ|AXM|MAS|THA|AIC|IGO|ETH|SAA|KQA|RAM|MSR|SVA|AVA|CMP|TAM|LAN|GLO|AZU|AMX|VOI|VIV|SWR|AUA|LOT|BEL|ICE|VIR|NOS|EVA|VJC|HVN|AEE|TVF|KAC|FDB|UAX|SXS|PGT|FDX|UPS)[0-9]/
 export const names=['Planes','Ships','Cameras'],colors=['#ffdb69','#74ddff','#ff9dcc']
@@ -16,6 +18,23 @@ export function aircraft(j,now=Date.now()){
   const name=r[1]?.trim(),p=[r[5],r[6]]
   if(!commercial.test(name)||r[8]||!valid(p)||!/^\w{6}$/.test(r[0]))continue
   const o={k:0,id:'air-'+r[0]+'-'+name,code:r[0],name,p,at:r[3]*1000,alt:r[7]??r[13],ms:r[9],course:course(r[10]),type:r[18],from:r[19],to:r[20]}
+  if(fresh(o,now))rows.push(o)
+ }
+ return rows
+}
+// Anonymous, quota-limited AvioADSB fallback. Retain the actual observation
+// time, and never let an old response refresh a target by arrival time.
+export function avio(j,now=Date.now()){
+ const rows=[]
+ for(const a of j.ac){
+  const name=a.flight?.trim(),p=[a.lon,a.lat]
+  if(!commercial.test(name)||!valid(p)||!Number.isFinite(a.seen_pos)||a.seen_pos<0||
+     !/^[a-f0-9]{6}$/i.test(a.hex)||a.alt_baro==='ground')continue
+  const alt=a.alt_baro??a.alt_geom
+  if(!Number.isFinite(alt)||alt<1)continue
+  const o={k:0,id:'air-'+a.hex+'-'+name,code:a.hex,name,p,at:j.now-a.seen_pos*1000,
+   alt:alt*.3048,ms:Number.isFinite(a.gs)?a.gs*.514444:null,course:course(a.track),
+   type:a.t,provider:'AvioADSB'}
   if(fresh(o,now))rows.push(o)
  }
  return rows
@@ -72,8 +91,40 @@ export function traffic(change,observing){
  let meta,expires=0
  const groups=[],failed=new Set(),busy=new Set(),times=[]
  const output={rows:[[],[],[]],status:[],retry:()=>tick(true)}
+ output.watchPort=p=>watchPort(p,rows=>{groups.extra=rows;rebuild(1)})
+ let extra=[],primary=true,next=0,world=0
+ const recent=()=>extra.filter(o=>fresh(o))
+ async function flights(){
+  const rows=await get(air+'states/all').then(j=>aircraft(j)).catch(()=>[])
+  primary=rows.length>0
+  if(primary)return rows
+  return alternate()
+ }
+ async function alternate(){
+  if(primary||Date.now()<next)return recent()
+  const p=output.center?.()
+  // Use a global A320 sample first, then fill the current 100 nm window.
+  const global=!p||Date.now()-world>76000
+  const query=global?'type/A320':'point/'+p[1].toFixed(2)+'/'+p[0].toFixed(2)+'/100'
+  next=Date.now()+35000
+  try{
+   const r=await fetch('https://avioadsb.org/v1/'+query,{signal:AbortSignal.timeout(15000)})
+   if(!r.ok){
+    if(r.status===429)next=Date.now()+Math.max(65,+r.headers.get('Retry-After')||120)*1000
+    throw Error(r.status)
+   }
+   const rows=avio(await r.json())
+   if(global)world=Date.now()
+   const merged=new Map(recent().map(o=>[o.id,o]))
+   for(const o of rows)if(!merged.has(o.id)||merged.get(o.id).at<o.at)merged.set(o.id,o)
+   extra=[...merged.values()]
+  }catch{if(!recent().length)throw Error('No current flights')}
+  return recent()
+ }
  const jobs=[
-  [0,25000,async()=>aircraft(await get(air+'states/all'))],
+  ...vesselJobs(),
+  [2,3600000,lenses],
+  [0,40000,flights],
   [1,60000,async()=>{
    if(!meta||Date.now()>expires){meta=await get(sea+'vessels');expires=Date.now()+900000}
    return vessels(await get(sea+'locations'),meta)
@@ -94,6 +145,13 @@ export function traffic(change,observing){
    pending||=busy.has(i);bad||=failed.has(i)
    return (groups[i]||[]).filter(o=>fresh(o))
   })
+  if(k===1){
+   const unique=new Map()
+   for(const o of output.rows[k].concat(groups.extra||[])){
+    if(fresh(o)&&(!unique.has(o.id)||unique.get(o.id).at<o.at))unique.set(o.id,o)
+   }
+   output.rows[k]=[...unique.values()]
+  }
   output.status[k]=output.rows[k].length?(bad?'Partial coverage':''):pending?'Connecting…':bad?'Feed unavailable':'No recent fixes'
   change(k)
  }

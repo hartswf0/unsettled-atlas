@@ -9217,6 +9217,66 @@
       "identity_basis": [
         "legacy-signal:ecology.inaturalist_observation"
       ]
+    },
+    {
+      "id": "epa-echo:record:110003308992",
+      "form_ids": [
+        "gform_45e2fd3155def2901bb4"
+      ],
+      "atlas_addresses": [
+        "F02.1200300120"
+      ],
+      "sources": [
+        "epa-echo"
+      ],
+      "regimes": [
+        "INSTITUTIONAL"
+      ],
+      "predicates": [
+        "environment.regulated_facility"
+      ],
+      "first_observed_at": null,
+      "last_observed_at": null,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.0476792389864,
+          29.9145790837253
+        ]
+      },
+      "identity_basis": [
+        "legacy-signal:environment.regulated_facility"
+      ]
+    },
+    {
+      "id": "inaturalist-observations:record:422267005",
+      "form_ids": [
+        "gform_fe3f330104977445fed9"
+      ],
+      "atlas_addresses": [
+        "F02.1200300120"
+      ],
+      "sources": [
+        "inaturalist-observations"
+      ],
+      "regimes": [
+        "REPRESENTATIONAL"
+      ],
+      "predicates": [
+        "ecology.inaturalist_observation"
+      ],
+      "first_observed_at": "2026-12-28T13:33:59.000Z",
+      "last_observed_at": "2026-12-28T13:33:59.000Z",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.0611666667,
+          29.9334472222
+        ]
+      },
+      "identity_basis": [
+        "legacy-signal:ecology.inaturalist_observation"
+      ]
     }
   ],
   "forms": [
@@ -23044,6 +23104,56 @@
         "source": "inaturalist-observations"
       },
       "id": "gform_74f8a723118bfc5ba4ae"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "epa-echo:record:110003308992",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.0476792389864,
+          29.9145790837253
+        ]
+      },
+      "atlas_address": "F02.1200300120",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:environment.regulated_facility",
+      "provenance": {
+        "source_signal_id": "sig_1fe4051905af194a3da4",
+        "source": "epa-echo"
+      },
+      "id": "gform_45e2fd3155def2901bb4"
+    },
+    {
+      "kind": "GEOGRAPHIC_FORM",
+      "form": "OBJECT",
+      "subject_id": "inaturalist-observations:record:422267005",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.0611666667,
+          29.9334472222
+        ]
+      },
+      "atlas_address": "F02.1200300120",
+      "native_extent": "Point",
+      "observation_resolution": null,
+      "operative_scale": null,
+      "institutional_scope": null,
+      "representation_scale": null,
+      "addressing_depth": 10,
+      "bridge_basis": "legacy-signal:ecology.inaturalist_observation",
+      "provenance": {
+        "source_signal_id": "sig_b1f0706b9aff23ed44f4",
+        "source": "inaturalist-observations"
+      },
+      "id": "gform_fe3f330104977445fed9"
     }
   ],
   "current": [
@@ -36467,6 +36577,100 @@
       "source": "inaturalist-observations",
       "observed_at": "2026-12-27T02:46:34.000Z",
       "observation_id": "obs_53ed4d6229a2365f6dd9",
+      "apparatus": {
+        "id": "INATURALIST_OBSERVATION",
+        "opportunity": null,
+        "coverage": null,
+        "resolution": null,
+        "detection_threshold": null,
+        "classification_method": "community observation",
+        "expected_frequency": null,
+        "failure_modes": [
+          "observer bias",
+          "location obscuration",
+          "taxonomic disagreement",
+          "sampling absence"
+        ]
+      }
+    },
+    {
+      "subject_id": "epa-echo:record:110003308992",
+      "form_id": "gform_45e2fd3155def2901bb4",
+      "atlas_address": "F02.1200300120",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.0476792389864,
+          29.9145790837253
+        ]
+      },
+      "regime": "INSTITUTIONAL",
+      "predicate": "environment.regulated_facility",
+      "value": {
+        "name": "THE HOME DEPOT # 359",
+        "address": "62 WESTBANK EXPWY, GRETNA, LA, 70053",
+        "county": "JEFFERSON",
+        "major": null,
+        "active": "Y",
+        "compliance_status": "No Violation Identified",
+        "significant_noncompliance": "N",
+        "programs_with_significant_noncompliance": 0,
+        "quarters_noncompliance_3y": 0,
+        "inspections_5y": 0,
+        "formal_actions_5y": 2,
+        "penalties_5y": 1,
+        "penalty_total_5y_usd": 285363,
+        "coordinate_accuracy_m": 50,
+        "huc": "08090301",
+        "last_inspection": null
+      },
+      "unit": null,
+      "epistemic": "REPORTED",
+      "source": "epa-echo",
+      "observed_at": null,
+      "observation_id": "obs_1d1c1c8c70e54dc08381",
+      "apparatus": {
+        "id": "EPA_ECHO",
+        "opportunity": null,
+        "coverage": null,
+        "resolution": null,
+        "detection_threshold": null,
+        "classification_method": "regulatory facility record",
+        "expected_frequency": null,
+        "failure_modes": [
+          "reporting lag",
+          "facility identity mismatch",
+          "regulatory coverage limits"
+        ]
+      }
+    },
+    {
+      "subject_id": "inaturalist-observations:record:422267005",
+      "form_id": "gform_fe3f330104977445fed9",
+      "atlas_address": "F02.1200300120",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.0611666667,
+          29.9334472222
+        ]
+      },
+      "regime": "REPRESENTATIONAL",
+      "predicate": "ecology.inaturalist_observation",
+      "value": {
+        "scientific_name": "Pelecanus occidentalis",
+        "common_name": "Brown Pelican",
+        "iconic_taxon": "Aves",
+        "quality_grade": "research",
+        "captive": false,
+        "obscured": false,
+        "photos": 1
+      },
+      "unit": null,
+      "epistemic": "REPORTED",
+      "source": "inaturalist-observations",
+      "observed_at": "2026-12-28T13:33:59.000Z",
+      "observation_id": "obs_4c649945e9f9e001ae79",
       "apparatus": {
         "id": "INATURALIST_OBSERVATION",
         "opportunity": null,

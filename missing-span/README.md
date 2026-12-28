@@ -2,7 +2,7 @@
 
 An interactive episode of The Missing Span in Unsettled Atlas. Open index.html in a WebGL browser. No API, location, camera or login is needed. The earlier cart, driver, wheelchair, walker, globe, history and film modes live in crossing.html.
 
-Start with [Dam release](./#dam-release) for the hardest test. Run once without acting, then rewind to cast rings from the banks or deploy the barrier before the swimmers arrive. Restart to clear the intervention record. Warn all before the collapse to change the load on the span. Open Roll call to follow one person and compare the tally at the same instant without intervention.
+Start with [Dam release](./#dam-release) for the hardest test. Run once without acting, then rewind to cast rings from the banks or deploy the barrier before the swimmers arrive. Restart to clear the intervention record. All six trials start paused with everyone in the river. See fall plays the collapse. Restart returns to the first rescue window. No one can leave by the deck, and rings become available after the last splash. Open Roll call to follow one person and compare the tally at the same instant without intervention.
 
 ## What is simulated
 
@@ -16,6 +16,6 @@ The fictional district uses metres and seconds. X is east, Y is up, Z is downstr
 
 ## Checks
 
-From the repository root run `node tests/downriver.cjs`. The suite checks 72 runs across six presets. It verifies crowd accounting, symmetric grips, finite positions, the boundary, the three-line limit, and replay from an intermediate state. The scripted line test deploys the barrier at the start and tries one available ring every 36 ticks from tick 260, targeting lower swim strength first. The interactive Ring shortcut also weighs downstream position, so other actions produce different totals.
+From the repository root run `node tests/downriver.cjs`. The suite checks 72 runs across six presets. It verifies full crowd immersion before any bank arrival, crowd accounting, symmetric grips, finite positions, the boundary, the three-line limit, and replay from an intermediate state. The scripted line test deploys the barrier at the start and tries one available ring every 36 ticks from tick 260, targeting lower swim strength first. The interactive Ring shortcut also weighs downstream position, so other actions produce different totals.
 
-In the Dam release comparison, 14 reach land unaided by the player and 13 pass the marker. The scripted rescue gets 21 ashore with 6 beyond. An immediate warning clears all 27 before the bearing gives way.
+In the Dam release comparison, 14 reach land unaided by the player and 13 pass the marker. The scripted rescue gets 21 ashore with 6 beyond. All 27 enter the water by 2.79 s. At 3.20 s the interactive view opens with all 27 swimming. The Rebuilt span trial now models a stronger joint weakened by deeper erosion.

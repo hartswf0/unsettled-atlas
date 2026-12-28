@@ -3,17 +3,17 @@
 'use strict'
 const {sin,cos,abs,hypot,max,min,PI,sqrt,atan2}=Math
 const clip=(n,l,h)=>min(h,max(l,n)),unit=n=>clip(n,0,1),smooth=x=>unit(x)**2*(3-2*unit(x))
-const hz=60,dt=1/hz,duration=26,limit=40,boomZ=21
+const hz=60,dt=1/hz,duration=26,limit=40,boomZ=21,settleFrames=25
 const cases=[
  {title:'Flash flood',n:24,flow:4.6,loss:.49,strength:16.7,seed:421,storm:1,note:'The centre joint weakens under 24 people. A fast current pulls the crowd apart.'},
  {title:'Dam release',n:27,flow:6.25,loss:.54,strength:18.5,seed:603,storm:1,jam:true,note:'The fastest wave hits a packed span. Logs separate swimmers. Too many people on the catch line can break it.'},
  {title:'Second surge',n:27,flow:2.55,loss:.45,strength:18.9,seed:840,storm:.86,pulse:3.65,note:'A second wave arrives while people are helping one another. The current exceeds 6 m/s.'},
  {title:'Debris jam',n:21,flow:3.45,loss:.54,strength:15.8,seed:92,storm:.82,jam:true,note:'Floating timber splits pairs. The barrier strains under extra load.'},
- {title:'Crowded crossing',n:18,flow:1.9,loss:.48,strength:13.1,seed:81,storm:.55,note:'A slower river gives swimmers more time. Try clearing the deck before it breaks.'},
- {title:'Rebuilt span',n:24,flow:4.6,loss:.49,strength:34,seed:421,storm:1,note:'Same crowd and storm as Flash flood. Compare the reinforced centre joint.'}
+ {title:'Crowded crossing',n:18,flow:1.9,loss:.48,strength:13.1,seed:81,storm:.55,note:'A slower river gives swimmers more time to reach one another.'},
+ {title:'Rebuilt span',n:24,flow:4.6,loss:.78,strength:34,seed:421,storm:1,note:'A stronger joint suffers deeper erosion. It fails later, when the current is faster.'}
 ]
 const names='Ada Ben Luz Ivo Zia Kit Eva Cal Ari Sol Bea Max Ida Rio Sam Fay Dev Rem Noa Gia Ren Cam Mae Lee Uma Rey Jan Paz Bo'.split(' ')
-function start(idx=0){
+function start(idx=1){
  let c=cases[idx],seed=c.seed,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  let people=Array.from({length:c.n},(_,id)=>{
  let row=id%3,x=-3.53+(Math.floor(id/3)+.32+.35*rand())*7.06/(c.n/3),s=x<0?-1:1
@@ -22,15 +22,14 @@ function start(idx=0){
   vx:0,vy:0,vz:0,speed:0,progress:0,wetAt:-1,ring:false,link:-1,helped:false,anchor:0,from:0,grip:0,slip:0,why:'',thrown:-1,cool:0}
  })
  return {idx,frame:0,time:0,def:people.reduce((q,p)=>q+9.81*p.mass*cos(p.x*PI/8),0)/172000,rate:0,fall:0,omega:0,failed:false,impact:-1,drop:-1,travel:0,water:-.5,rain:c.storm,flow:1.1,ratio:0,people,
- alert:-1,boom:-1,broken:false,bend:0,lifts:0,pairs:0,breaks:0,throws:0,ever:0,hitX:0,
+ entry:-1,boom:-1,broken:false,bend:0,lifts:0,pairs:0,breaks:0,throws:0,ever:0,hitX:0,
  logs:Array.from({length:c.jam?10:2},(_,j)=>({x:(rand()-.5)*5,z:-3-j*(c.jam?2.15:7),a:rand()*3,r:.49+rand()*.38}))}
 }
 function copy(s){return {...s,people:s.people.map(v=>({...v})),logs:s.logs.map(v=>({...v}))}}
 function lines(s){return s.people.filter(v=>v.ring&&v.mode==='haul').length}
 function act(s,k,id){
- if(k==='warn'&&s.alert<0&&!s.failed){s.alert=s.time;return true}
  if(k==='boom'&&s.boom<0){s.boom=s.time;return true}
- if(k==='throw'&&lines(s)<3){
+ if(k==='throw'&&s.entry>=0&&lines(s)<3){
  let v=s.people[id]
  if(!v||v.mode!=='swim'||v.grip||v.link>=0&&s.people[v.link].ring)return false
  v.ring=true;v.mode='haul';v.side=v.x>0?1:-1;v.anchor=v.z+.68;v.thrown=s.time;s.throws++
@@ -97,29 +96,17 @@ function step(s){
  for(let v of a){
  v.px=v.x;v.pz=v.z;v.speed=hypot(v.vx,v.vz)
  if(v.mode==='out')continue
- if(v.mode==="safe"){
- if(v.wetAt<0){
- let ahead=v.side>0?v.id:((a.length-1)-v.id)
- let goal=5.12+.81*max(0,Math.floor(ahead/3)-Math.floor(a.length/6))
- let speed=min(1.87,sqrt(max(0,(goal-abs(v.x))*5)))
- v.vx=v.side*speed;v.x+=v.vx*dt;v.y=.05+.36*unit((8.8-abs(v.x))/4.4)
- v.pitch=-.081*unit((abs(v.x)-4.4)*5)
- }else v.speed=0
- continue}
+ if(v.mode==='safe'){v.speed=0;continue}
  if(v.mode==='deck'){
- let run=t>4.85+v.delay||s.alert>=0&&t>s.alert+v.delay
  let near=abs(v.x)
  if(s.failed){
- let d=4-near
  v.mode='fall';v.vy=-max(0,s.rate)*cos(v.x*PI/8)
  v.vz=.25+.18*cos(v.phase)
- if(d<.38&&v.vx*v.side>.2){v.mode='safe';v.x=4.1*v.side;v.why='left';continue}
  }else{
- let target=run?1.62+.34*sin(v.phase):.055+.036*sin(v.phase)
+ let target=.055+.036*sin(v.phase)
  for(let u of a)if(u!==v&&u.mode==='deck'&&abs(v.z-u.z)<.45&&(u.x-v.x)*v.side>0)target=min(target,max(0,(abs(u.x-v.x)-.51)*5))
  v.vx+=clip(v.side*target-v.vx,-dt*3.3,dt*3.3);v.x+=v.vx*dt
  v.y=.41-s.def*cos(PI*v.x/8);v.pitch=s.def*PI/8*sin(PI*near/8)
- if(abs(v.x)>=4){v.mode='safe';v.why='left'}
  continue
  }}
  if(v.mode==='fall'){
@@ -130,9 +117,9 @@ function step(s){
  v.vx-=Math.sign(v.x)*9.81*max(0,sin(s.fall)-.24)*dt
  }
  v.pitch=-s.fall*.72;v.x+=dt*v.vx;v.z+=dt*v.vz
- if(abs(v.x)>=4){v.mode='safe';v.why='left';v.y=.41;continue}
  if(v.y<=s.water){
  v.mode='swim';v.wetAt=t;v.y=s.water;v.pitch=0;v.vz+=.52;v.vy=0;s.ever++
+ if(s.ever===a.length)s.entry=s.frame
  if(s.drop<0){s.drop=0;s.hitX=v.x}
  }
  continue
@@ -221,10 +208,10 @@ function step(s){
 function count(s){
  let v={safe:0,water:0,out:0,deck:0,help:0,line:0,barrier:0}
  for(let a of s.people){
- v[a.mode==='out'?'out':a.mode==='safe'?'safe':a.mode==='deck'?'deck':'water']++
+ v[a.mode==='out'?'out':a.mode==='safe'?'safe':a.wetAt<0?'deck':'water']++
  if(a.mode==='safe'){if(a.helped)v.help++;if(a.why==='line')v.line++;if(a.why==='barrier')v.barrier++}
  }
  return v
 }
-root.River={start,copy,step,act,count,lines,current,cases,duration,hz,limit,boomZ}
+root.River={start,copy,step,act,count,lines,current,cases,duration,hz,limit,boomZ,settleFrames}
 })(typeof window==='undefined'?module.exports:window)

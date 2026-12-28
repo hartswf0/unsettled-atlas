@@ -74,7 +74,6 @@ function reach(scene){
  for(let i of [-1,1]){
  mark(bits,0x223543,i*4.49,.66,40,.071,1.32,.071)
  mark(bits,0xf85519,i*4.49,1.28,40,.14,.21,.14)
- if(s.alert>=0&&t-s.alert<4)mark(glow,0xffc013,i*4.2,1.68,2.8,.21,.21,.21,t)
  }
  for(let i=0;i<21;i++)mark(glow,0xffe396,-4+i*.4,w+.03,40,.21,.033,.054)
  for(let layer of [bits,glow,float]){layer.visible=layer.count>0;layer.instanceMatrix.needsUpdate=true;if(layer.instanceColor)layer.instanceColor.needsUpdate=true}

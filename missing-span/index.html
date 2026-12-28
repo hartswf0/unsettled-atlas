@@ -7,29 +7,29 @@
 <div class="name"><a href="../"><svg width="26" height="18" viewBox="0 0 36 26"><path fill="#e75019" d="M1 23V6L12 1v17zm12-5V1l10 6v17zm11 6V7l11-6v17z"/></svg>UNSETTLED ATLAS</a><h1>Downriver</h1></div>
 <div class="tools"><button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8h4l6-5v18l-6-5H3z"/><path id="waves" d="m17 9 5 6m0-6-5 6"/></svg></button><button id="how" aria-label="How to play">?</button></div>
 </header>
-<div class="second"><button id="scenario"><span>Flash flood</span> ▾</button><button id="cam" aria-label="Cycle camera view"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg><span>Auto</span></button></div>
+<div class="second"><button id="scenario"><span>Dam release</span> ▾</button><button id="cam" aria-label="Cycle camera view"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg><span>Auto</span></button></div>
 <button id="track" hidden></button>
 <div id="helping" hidden></div>
 <footer>
 <section id="console">
-<button id="stats" aria-label="Open roll call"><span><b id="on">24</b>On deck</span><span><b id="wet">0</b>In river</span><span><b id="safe">0</b>Ashore</span><span><b id="out">0</b>Beyond</span><strong>›</strong></button>
-<div id="line"><span id="status" role="status">Run the flood or clear the crossing.</span><span id="flow"></span></div>
-<div id="control"><button id="play">Run</button><input type="range" min="0" max="1560" step="1" value="0" id="scrub" aria-label="Simulation time"><output id="clock">0.0 s</output><button id="rate">Auto</button><button id="reset" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 .1 5"/></svg></button></div>
-<div id="actions"><button id="warn">Warn all</button><button id="rope">Ring · 3</button><button id="boom">Barrier</button></div>
+<button id="stats" aria-label="Open roll call"><span><b id="on">0</b><small id="dry" style="font:inherit">On deck</small></span><span><b id="wet">27</b>In river</span><span><b id="safe">0</b>Ashore</span><span><b id="out">0</b>Beyond</span><strong>›</strong></button>
+<div id="line"><span id="status" role="status">Everyone is in the river. Tap a swimmer.</span><span id="flow"></span></div>
+<div id="control"><button id="play">Play</button><input type="range" min="0" max="1560" step="1" value="0" id="scrub" aria-label="Simulation time"><output id="clock">0.0 s</output><button id="rate">Auto</button><button id="reset" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 .1 5"/></svg></button></div>
+<div id="actions"><button id="fall">See fall</button><button id="rope">Ring · 3</button><button id="boom">Barrier</button></div>
 </section>
 <nav><button id="roll">Roll call</button><a href="crossing.html">Earlier tests ↗</a><a href="../">Atlas ↗</a></nav>
 </footer>
 <dialog id="guide"><form method="dialog"><button>Close</button></form>
 <h2>Who makes it?</h2>
-<p>Run a flood to watch what happens. Drag the clock back to try another choice. Intervening replaces later actions. The simulation slows at the break and during rescues.</p>
-<p><b>Warn all</b> before the joint fails. People move toward the nearest exit. Early departures can save the span.</p>
+<p>Each flood opens with everyone in the water. Press Play to follow the current. Drag the clock back to try another choice. Intervening replaces later actions. The simulation slows at the break and during rescues.</p>
+<p><b>See fall</b> replays the bridge collapse from the start. Everyone falls in before you can throw a ring. Restart brings the whole crowd back to the water and clears your choices.</p>
 <p><b>Tap a swimmer</b> to throw a ring from the bank. The Ring button targets someone in danger. Three lines are available. Each comes back when the pull ends. A linked partner can come too.</p>
 <p><b>Barrier</b> stretches a catch line across the river 19 m downstream. It takes a second to open. A rush of people or logs can snap it.</p>
 <p><b>Roll call</b> lets you follow one person. Yellow links show helping hands. Beyond the dotted line at 38 m their fate is unknown.</p>
-<p>Drag the river to orbit. Pinch or scroll to zoom. Tap the camera for a wider view. Restart clears the run. Replay keeps your interventions.</p>
+<p>Drag the river to orbit. Pinch or scroll to zoom. Tap the camera for a wider view. Replay keeps your interventions.</p>
 <p>Fictional mill district. Simplified water, structure and crowd behavior. This is a simulation for exploring consequences. It does not model injuries or provide rescue guidance.</p>
 <a href="crossing.html">Open the original crossing and load tests →</a></dialog>
 <dialog id="select"><form method="dialog"><button>Close</button></form><h2>Choose a flood</h2><div id="list"></div></dialog>
 <dialog id="roster"><form method="dialog"><button>Close</button></form><h2>Roll call</h2><p id="recap"></p><div id="people"></div><p>Beyond the 38 m marker, outcomes are unknown. Tap a name to follow that person. Rewind to see their route.</p></dialog>
-<script src="three.js"></script><script src="model.js"></script><script src="ground.js"></script><script src="flood.js"></script><script src="rig.js"></script><script src="downstream.js"></script><script src="swimmers.js"></script><script src="current.js"></script><script src="reach.js"></script><script src="rescue.js"></script>
+<script src="three.js"></script><script src="model.js"></script><script src="ground.js"></script><script src="flood.js"></script><script src="rig.js"></script><script src="downstream.js"></script><script src="swimmers.js"></script><script src="current.js?v=all-in"></script><script src="reach.js?v=all-in"></script><script src="rescue.js?v=all-in"></script>
 </body></html>

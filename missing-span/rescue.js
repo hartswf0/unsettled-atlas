@@ -29,7 +29,8 @@ const show=d=>{$(d).showModal();last=0}
 for(let d of document.querySelectorAll('dialog'))d.onclose=()=>{last=0;dirty=true}
 $('how').onclick=()=>show('guide')
 $('scenario').onclick=()=>show('select')
-const initial=max(0,R.cases.findIndex(c=>location.hash==='#'+c.title.toLowerCase().replaceAll(' ','-')))
+const requested=R.cases.findIndex(c=>location.hash==='#'+c.title.toLowerCase().replaceAll(' ','-'))
+const initial=requested<0?1:requested
 R.cases.forEach((c,i)=>{
  let b=document.createElement('button')
  b.innerHTML=c.title+' · '+c.n+' people · '+(c.flow+(c.pulse||0)).toFixed(1)+' m/s<span>'+c.note+'</span>'
@@ -40,12 +41,16 @@ addEventListener('hashchange',()=>{let i=R.cases.findIndex(c=>location.hash==='#
 function home(){watch=-1;view=0;yaw=tilt=0;zoom=1;aim=null;dirty=true}
 function start(i){
  featured=-1;home();state=R.start(i);playing=false;elapsed=last=seq=0;toast='';shadow='';backup=null
- commands=[];history=[R.copy(state)];$('scenario').firstElementChild.textContent=R.cases[i].title
+ commands=[];history=[R.copy(state)]
+ // Preserve the whole fall for replay and start at the first rescue window.
+ while(state.entry<0&&state.frame<R.duration*R.hz)step()
+ if(state.entry>=0)seek(state.entry+R.settleFrames)
+ $('scenario').firstElementChild.textContent=R.cases[i].title
  Array.from($('list').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
 }
 function status(v){
  if(v.mode==='out')return 'Beyond 38 m'
- if(v.mode==='safe')return ({left:'Cleared deck',pair:'Helped ashore',line:'Line rescue',partner:'Helped ashore',barrier:'Barrier rescue',bank:'Reached bank'})[v.why]||'Ashore'
+ if(v.mode==='safe')return ({pair:'Helped ashore',line:'Line rescue',partner:'Helped ashore',barrier:'Barrier rescue',bank:'Reached bank'})[v.why]||'Ashore'
  if(v.mode==='deck')return 'On deck'
  if(v.mode==='climb')return 'Climbing out'
  if(v.mode==='fall')return 'Falling'
@@ -65,7 +70,7 @@ function roster(){
  b.onclick=()=>{home();watch=p.id;$('roster').close();if(p.mode==='out'){let f=state.frame;while(f>0&&history[Math.floor(f/60)]?.people[p.id].mode==='out')f-=60;seek(max(0,f-88))}}
  people.append(b)
  }
- setText('recap',state.people.length+' people · '+n.safe+' ashore · '+n.out+' beyond view. '+state.lifts+' pairs made it out together. '+state.throws+' rings thrown. '+state.breaks+' grips lost. '+(state.broken?'The barrier broke. ':'')+'At this time without intervention, '+ref.safe+' ashore and '+ref.out+' beyond view. Distances run downstream from the span.')
+ setText('recap',state.ever+' of '+state.people.length+' entered the river · '+n.safe+' ashore · '+n.out+' beyond view. '+state.lifts+' pairs made it out together. '+state.throws+' rings thrown. '+state.breaks+' grips lost. '+(state.broken?'The barrier broke. ':'')+'At this time without intervention, '+ref.safe+' ashore and '+ref.out+' beyond view. Distances run downstream from the span.')
  show('roster')
 }
 $('roll').onclick=$('stats').onclick=roster
@@ -83,12 +88,12 @@ function seek(frame){
  while(state.frame<frame)step()
  dirty=true;elapsed=last=0;toast='';aim=null;shadow='';featured=-1
 }
-function valid(v){return v.mode==='swim'&&!v.grip&&(v.link<0||!state.people[v.link].ring)}
+function valid(v){return state.entry>=0&&v.mode==='swim'&&!v.grip&&(v.link<0||!state.people[v.link].ring)}
 function doAction(k,id=-1){
  if(!R.act(state,k,id)){say(k==='throw'?'No free line or already held.':'Action unavailable.');return}
  commands=commands.filter(e=>e.f<=state.frame);commands.push({k,id,f:state.frame});seq=commands.length
  history.length=Math.floor(state.frame/60)+1;if(state.frame%60===0)history[state.frame/60]=R.copy(state)
- if(k==='warn'){say('Warning sent. Watch the exits.');tone(610,.36,.085,760);tone(610,.36,.085,760,.4)}
+ 
  if(k==='boom'){say('Barrier opening 19 m downstream.');tone(149,.25)}
  if(k==='throw'){featured=id;featureEnd=state.time+2.25;say('Line to '+state.people[id].name+(state.people[id].link>=0?' and '+state.people[state.people[id].link].name:'')+(playing?'.':'. Press Play.'),2.4);tone(375,.27,.077,95)}
  if(state.frame===0)playing=true
@@ -98,7 +103,7 @@ function cast(){
  let target=state.people.filter(valid).sort((a,b)=>b.z-a.z+5*(a.strength-b.strength))[0]
  if(target)doAction('throw',target.id)
 }
-$('warn').onclick=()=>doAction('warn')
+$('fall').onclick=()=>{home();seek(0);playing=true}
 $('boom').onclick=()=>doAction('boom')
 $('rope').onclick=cast
 $('scrub').oninput=e=>{playing=false;seek(+e.target.value)}
@@ -114,10 +119,11 @@ $('play').onclick=()=>{
 function message(n){
  if(toast&&performance.now()<expiry)return toast
  if(watch>=0){let p=state.people[watch];return p.name+' · '+status(p)+' · '+max(0,p.z-2).toFixed(1)+' m'}
- if(done())return n.water? n.water+' still in the water. Check roll call.':n.out?n.safe+' ashore. '+n.out+' beyond view. Rewind to help.':state.failed?'Everyone ashore. '+state.lifts+' pairs made it.':'Everyone off the bridge. The span held.'
- if(!state.frame)return 'Run the flood or warn the crowd.'
- if(!state.failed)return state.alert>=0?'People are clearing the deck.':state.ratio>.9?'Joint at '+Math.round(100*state.ratio)+'% · Warn now.':'Joint at '+Math.round(100*state.ratio)+'% of capacity.'
- if(state.impact<.58)return 'The centre joint gave way.'
+ if(done())return n.water? n.water+' still in the water. Check roll call.':n.out?n.safe+' ashore. '+n.out+' beyond view. Rewind to help.':'Everyone ashore. '+state.lifts+' pairs made it.'
+ if(!state.frame)return 'The entire crowd will fall in.'
+ if(!state.failed)return 'Joint at '+Math.round(100*state.ratio)+'% of capacity.'
+ if(state.entry<0)return 'The centre joint gave way.'
+ if(!state.throws&&state.ever===n.water&&state.frame-state.entry<88)return 'All '+n.water+' in the river. Tap a swimmer.'
  if(state.broken&&state.people.some(v=>abs(v.z-21)<3&&valid(v)))return 'Barrier broken. Tap swimmers to help.'
  if(state.idx===2&&state.flow>4.7)return 'Second surge. Tap to throw a ring.'
  if(state.impact<4&&!state.throws)return 'Tap a swimmer to throw a ring.'
@@ -130,7 +136,7 @@ function hud(){
  setText('status',message(n));setText('flow',state.flow.toFixed(1)+' m/s');setText('clock',state.time.toFixed(1)+' s')
  $('scrub').value=state.frame;setText('rate',speed?speed+'×':'Auto')
  setText('play',playing?'Pause':done()?'Replay':state.frame?'Play':'Run')
- $('warn').disabled=state.alert>=0||state.failed||done();setText('warn',state.alert>=0?'Warned':state.failed?'Span lost':'Warn all')
+ setText('dry',state.failed&&n.deck?'Falling':'On deck')
  $('boom').classList.toggle('broken',state.broken);$('boom').disabled=state.boom>=0||done();setText('boom',state.broken?'Broken':state.boom>=0?state.time-state.boom>1.05?'Rigged':'Opening':'Barrier')
  $('rope').disabled=done()||used>=3||!state.people.some(valid);setText('rope','Ring · '+(3-used))
  $('track').hidden=watch<0;if(watch>=0)setText('track',state.people[watch].name+'  ×')
@@ -164,7 +170,7 @@ canvas.onpointerup=e=>{
 canvas.onwheel=e=>{e.preventDefault();zoom=clip(zoom*Math.exp(-e.deltaY*.001),.55,2.8);dirty=true}
 addEventListener('keydown',e=>{if(dialog()||e.target.matches('button,input'))return
  if(e.code==='Space'){e.preventDefault();$('play').click()}
- if(e.key==='r')cast();if(e.key==='w')$('warn').click();if(e.key==='b')$('boom').click()
+ if(e.key==='r')cast();if(e.key==='f')$('fall').click();if(e.key==='b')$('boom').click()
 })
 let featured=-1,featureEnd=0
 function labelPair(){

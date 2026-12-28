@@ -551,6 +551,7 @@ function openStreet(){
   }
   if(a.target&&!a.returning){
    const o=a.target
+   if(o.kind==='tile')put('p','Transit position from OpenFreeMap · detailed stop tags unavailable.')
    if(o.pin)put('p','Vehicle stopping point · curb position modeled.')
    if(o.tags.route_ref)put('p','Mapped routes · '+o.tags.route_ref)
    if(o.tags.shelter)put('p','Shelter · '+o.tags.shelter)
@@ -927,12 +928,14 @@ function hud(){
   n=a.returning?'Parked car':t?.name||'Explore on foot'
   status=a.arrived?'ARRIVED · '+tip.toUpperCase():a.trialBand?'WHAT IF · ISLAND':'ON FOOT · '+a.pace+' m/s'
   info=streetSummary(a)
-  primary=a.returning&&a.arrived?'Get in':a.autowalk?'Pause':a.arrived?'At '+tip.toLowerCase():!t?'Find stops':a.paused?'Continue':a.returning?'Walk back':'Walk to '+tip.toLowerCase()
+  primary=a.returning&&dist(a.s,a.door)<1.7?'Get in':a.autowalk?'Pause':a.arrived?'At '+tip.toLowerCase():!t?'Find stops':a.paused?'Continue':a.returning?'Walk back':'Walk to '+tip.toLowerCase()
   choice=()=>toggleWalk(a)
-  other=a.returning?'Stops':'Back to car'
+  other=a.returning?'Stops':dist(a.s,a.door)<1.7?'Get in':'Back to car'
   otherAction=a.returning?openStreet:()=>backToCar(a)
   hint=a.blocked?'Blocked · Turn or change direction':a.paused?'Trial island · Paused':a.arrived?(a.returning?'Beside the car':terminal(t)?'Terminal exterior · Modeled approach':'At the stop · Tap for details'):!t?'No mapped stop nearby · Hold WALK to move':!a.path.length?'No clear path · Walk manually':(Math.ceil(dist(a.s,goal))+' m away · '+(a.autowalk?'Steer to take over':'Drag to look · Hold WALK to move'))
-  if(!a.arrived&&!a.paused&&!a.blocked&&t&&!a.returning&&a.path.length&&!a.hasCross)hint=Math.ceil(dist(a.s,goal))+' m · No mapped crossing on path'
+  if(a.dirty&&t&&!a.arrived&&!a.blocked)hint=Math.ceil(dist(a.s,goal))+' m away · Tap to plan a new path'
+  if(a.returning&&dist(a.s,a.door)<1.7)hint='Beside the car'
+  if(!a.dirty&&!a.arrived&&!a.paused&&!a.blocked&&t&&!a.returning&&a.path.length&&!a.hasCross)hint=Math.ceil(dist(a.s,goal))+' m · No mapped crossing on path'
   sourceLine='Modeled walk · © OpenStreetMap · OpenFreeMap · Esri'
   label('speed',a.pace)
  }else{

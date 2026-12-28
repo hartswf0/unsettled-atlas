@@ -300,7 +300,7 @@ import {plan as footPlan} from './footpath.js'
   const d=applyStreets(decodeFoot(frameAt(site.p),[]),decodeStreets(JSON.parse(readFileSync(file,'utf8'))))
   const s=parkTrial(d,site),parked={...s},land={obstacles:[]}
   assert.ok(s)
-  const a=beginWalk({s,trial:site,patch:{d,land}})
+  const a=beginWalk({s,yaw:s.yaw,trial:site,patch:{d,land}})
   assert.equal(a.target.id,site.id)
   const st=streetAt(d,a.s)
   assert.equal(st.r.lanes,[2,3,null][i])
@@ -316,4 +316,27 @@ import {plan as footPlan} from './footpath.js'
   }
   console.log(site.slug,'street section and round trip passed.')
  }
+}
+
+// Manual takeover invalidates the route. Leaving the stop clears arrival,
+// and returning to the car must never advance the parked vehicle.
+{
+ const site=walkSites[0],d=applyStreets(decodeFoot(frameAt(site.p),[]),decodeStreets(JSON.parse(readFileSync(new URL('./streets-knoxville.json',import.meta.url),'utf8'))))
+ const s=parkTrial(d,site),land={obstacles:[]},parked={...s}
+ const a=beginWalk({s,yaw:s.yaw,trial:site,patch:{d,land}})
+ a.path=footPlan(d,land,s,a.s,a.target)
+ a.autowalk=true
+ for(let j=0;j<900&&!a.arrived;j++)walkStep(a,.1,()=>false,0)
+ assert.ok(a.arrived)
+ walkStep(a,.72,k=>k==='back',0)
+ assert.ok(a.dirty&&!a.arrived&&!a.autowalk)
+ assert.deepEqual(s,parked)
+ const fallback=decodeFoot(frameAt(site.p),[])
+ fallback.tileStops=[{id:'tile-test',tags:{highway:'bus_stop'},p:site.p}]
+ fallback.roads=[{x:-50,z:0,dx:1,dz:0,len:100,width:7}]
+ applyStreets(fallback,null)
+ assert.equal(fallback.stops[0].kind,'tile')
+ assert.equal(fallback.roads[0].lanes,null)
+ assert.equal(fallback.roads[0].widthSource,'estimated')
+ console.log('Manual departure and tile-only transit fallback passed.')
 }

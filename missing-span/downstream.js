@@ -33,7 +33,7 @@ window.downstream=function downstream(g){
  }
  for(let s of [-1,1]){
   for(let [bottom,top,color,lip] of [[-2.7,-1.12,0xad6c49,0],[-1.12,-.19,0xd29260,-.07],[-.19,0,0xc2be78,-.12]]){
-   for(let [a,b] of [[14,16],[16,52]]){
+   for(let [a,b] of [[14,16],[16,210]]){
     let x=s*(edge(a)+lip),X=s*(edge(b)+lip),outer=s*20
     face([x,top,a],[X,top,b],[outer,top,b],[outer,top,a],color)
     face([x,bottom,a],[X,bottom,b],[X,top,b],[x,top,a],color)
@@ -45,7 +45,7 @@ window.downstream=function downstream(g){
  bankGeometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
  bankGeometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));bankGeometry.computeVertexNormals()
  let banks=new T.Mesh(bankGeometry,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));banks.receiveShadow=true;root.add(banks)
- box(0x885337,0,-2.1,33,10,1.19,38.02)
+ box(0x885337,0,-2.1,112,10,1.19,196.02)
  // Dark, wet stones stop beneath the lip so the entire landing strip is clear.
  for(let s of [-1,1]){
   for(let i=0;i<118;i++){
@@ -59,9 +59,9 @@ window.downstream=function downstream(g){
    ball(c,x,0,z,r,r*1.36,r*1.46,.3,rand(),.35)
   }
   // Continuous towpath and shaded verge.
-  box(0xd9c39b,s*7,.009,33,2.08,.032,38)
-  for(let i=1;i<25;i++)box(0xb7a891,s*7,.026,14+i*1.5,2.08,.004,.021)
-  for(let x of [6,8])box(0xe8d2b1,s*x,.03,33,.061,.016,38)
+  box(0xd9c39b,s*7,.009,112,2.08,.032,196)
+  for(let i=1;i<131;i++)box(0xb7a891,s*7,.026,14+i*1.5,2.08,.004,.021)
+  for(let x of [6,8])box(0xe8d2b1,s*x,.03,112,.061,.016,196)
   for(let z of [19,31]){
    box(0xd2ad78,5.51*s,.021,z,.9,.063,2.56)
    for(let j=-4;j<=4;j++)box(wood,5.51*s,.055,z+j*.267,.89,.01,.022)
@@ -80,15 +80,16 @@ window.downstream=function downstream(g){
  }
  function meter(s,z,n){
   // Seven-segment enamel distance plates inset in the walkway.
-  let X=s*7
-  box(ink,X,.031,z,1.24,.015,.87)
-  box(gold,X,.041,z+.405,1.24,.008,.055)
-  for(let i=0;i<2;i++){
-   let v=i?n%10:Math.floor(n/10),x=X+(i?1:-1)*.254
+  const digits=String(n),special=[38,80,124,160].includes(n)
+  let X=s*(special?6.4:7),w=.51*digits.length+.22
+  box(ink,X,.043,z,w,.03,.87)
+  box(special?red:gold,X,.062,z+.405,w,.008,.055)
+  for(let i=0;i<digits.length;i++){
+   let v=+digits[i],x=X+(i-(digits.length-1)/2)*.508
    const mask=[63,6,91,79,102,109,125,7,127,111][v]
    for(let j=0;j<7;j++)if(mask&(1<<j)){
     let [dx,dz]=[[0,-1],[1,-.5],[1,.5],[0,1],[-1,.5],[-1,-.5],[0,0]][j]
-    box(cream,x+.148*dx,.041,z+.288*dz,dx?.052:.29,.01,dx?.29:.057)
+    box(cream,x+.148*dx,.063,z+.288*dz,dx?.052:.29,.01,dx?.29:.057)
    }
   }
  }
@@ -170,17 +171,124 @@ window.downstream=function downstream(g){
   for(let y of [.38,1.88,2.32])pole(red,x,y,z,1.198,.107)
   pole(steel,x+.44,2.45,z,.28,.215)
  }
- for(let [geo,list] of batches){
+ // Lower mill race. No collision bodies on the low-bank strip (4 to 5.4 m).
+ const walls=[[50,82],[98,126]]
+ for(let sign of [-1,1]){
+  for(let n of [38,80,124,160])meter(sign,n+2,n)
+  for(let [start,end] of walls){
+   const len=end-start,mid=(end+start)/2
+   // Iron ties and two courses of masonry against a continuous retaining wall.
+   box(0x4a5c60,sign*4.29,.175,mid,.55,1.07,len)
+   for(let row=0;row<2;row++){
+    for(let a=start;a<end;){
+     let b=min(end,a+(a===start&&row?.8:1.58+rand()*.14))
+     box(pick(row?[0x8c8980,0xa29a88,0x918c83]:[0x676d66,0x7d8074,0x768382]),sign*4.137,.02+.436*row,(a+b)/2,.272,.416,max(.003,b-a-.01))
+     a=b
+    }
+   }
+   box(0xd0bd9a,sign*4.31,.739,mid,.62,.116,len)
+   for(let z=start+2;z<end;z+=4){
+    box(ink,4.24*sign,.844,z,.33,.093,.21)
+    box(ink,4.07*sign,.86,z,.125,.128,.11)
+   }
+   for(let z of [start+.17,end-.17]){
+    box(ink,sign*4.39,1.13,z,.119,.74,.146)
+    for(let i=0;i<3;i++)box(i===1?cream:red,sign*4.39,1.24+i*.115,z,.13,.11,.153)
+   }
+  }
+  // White outward chevrons on sea-green enamel mark the low landings.
+  for(let z of [46,86,92,131,140,153,167]){
+   box(0x006757,sign*5.95,.054,z,.99,.04,1.7)
+   for(let j of [-1,1])for(let k of [-1,1])
+    box(cream,sign*(5.95+.196*k),.08,z+j*.28,.099,.013,.726,0,-.54*sign*j,0)
+  }
+  for(let i=0;i<172;i++){
+   const z=52+rand()*156,r=.08+rand()*.16
+   if(walls.some(([a,b])=>z>=a&&z<=b)){
+    ball(pick([0x718643,0xb49949,0xaeae5c]),sign*(4.94+rand()*.64),.04,z,r*1.6,r*2.1,r*1.66,0,rand(),.2)
+   }else{
+    ball(pick([0x659475,0xa8a58b,0x89836e]),sign*4.16,-.205,z,.236,.186,r*1.58,.06,rand(),.13)
+   }
+  }
+  // Managed poplars along the race, then less regular wetland woods.
+  for(let z=54+rand()*4;z<206;z+=4.2+rand()*3.5){
+   let x=9.6+rand()*8
+   if(sign===1&&abs(z-72)<9||sign===-1&&abs(z-158)<10)continue
+   tree(x*sign,z,2.7+rand()*2.32,pick(palette))
+   if(z>128&&x<13)tree(sign*17,z+rand()*1.7,2.3+rand()*2.15,pick(palette))
+  }
+ }
+ for(let n=50;n<196;n+=10)if(n!==80&&n!==160)meter(n%20?-1:1,n+2,n)
+ for(let z of [55,89,115,140,172])bench(-8.54,z)
+ // Twin surge tanks, overhead feed, shutoff wheels.
+ box(stone,14,.065,72,10,.13,12.5)
+ for(let z of [69.5,74.5]){
+  pole(steel,14,.28,z,2.04,.39)
+  pole(cream,14,2.25,z,1.78,3.65)
+  for(let y of [.54,2.9,3.22,4.05])pole(y>3.5?ink:red,14,y,z,1.81,.177)
+  pole(steel,14,4.25,z,.61,.26)
+  limb(steel,10,1.1,z,13,1.1,z,.255)
+  pole(steel,10,.62,z,.257,1.08)
+  ball(steel,10,1.1,z,.309,.309,.309)
+  pole(ink,10.78,1.38,z,.1,.72)
+  pole(red,10.78,1.761,z,.375,.096)
+ }
+ limb(ink,14,3.65,69.5,14,3.65,74.5,.22)
+ // Open launch shed with keel blocks, timber rafters and two stored skiffs.
+ box(0xc2a37c,-13,.08,158,8.18,.16,11.2)
+ for(let j=0;j<=30;j++)box(wood,-13,.167,152.6+j*.36,8.14,.015,.028)
+ for(let sign of [-1,1]){
+  for(let z of [153,158,163]){
+   pole(wood,-13+sign*3.5,1.58,z,.115,3.16)
+   limb(wood,-13+sign*3.5,2.48,z,-13+sign*2.57,3.12,z,.078)
+   limb(wood,-13+sign*3.8,3.09,z,-13,4.4,z,.114)
+  }
+  box(wood,-13+sign*3.49,3.1,158,.179,.181,10.52)
+  box(roof,-13+sign*2,3.85,158,4.256,.126,11.6,0,0,-sign*.331)
+  for(let j=0;j<=10;j++)box(steel,-13+sign*2,3.929,152.46+j*1.11,4.24,.047,.06,0,0,-sign*.331)
+  let x=-13+sign*1.8
+  for(let z of [156,160])box(ink,x,.374,z,1.62,.418,.24)
+  for(let i=-7;i<=7;i++){
+   let w=.82-.011*i*i,y=.64+.004*i*i,z=158+.35*i
+   box(sign>0?red:gold,x,y,z,w*2,.41,.35)
+   box(cream,x,y+.212,z,w*2+.033,.102,.35)
+   box(steel,x,y+.268,z,w*2-.13,.028,.35)
+   if(!(i%4))box(wood,x,y+.315,z,w*2-.03,.065,.224)
+  }
+ }
+ for(let z of [153,158,163])box(wood,-13,3.076,z,7.2,.143,.149)
+ // Catch net at station 170. Anchors are outside the usable bank.
+ for(let s of [-1,1]){
+  pole(ink,5.56*s,.51,172,.145,1.02)
+  pole(gold,5.56*s,1.02,172,.159,.126)
+  limb(ink,5.56*s,.91,172,4*s,.27,172,.047)
+ }
+ for(let j=0;j<32;j++){
+  let x=-4+.25*j
+  limb(0x233842,x,.29,172,x+.25,-.58,172,.017)
+  limb(0x233842,x+.25,.29,172,x,-.58,172,.017)
+  box(j%4===1?cream:0xe14b23,x+.125,.32,172,.25,.102,.121)
+ }
+ for(let [geo,all] of batches){
+  // Frustum-cull whole sections before submitting hundreds of distant instances.
+  const sections=new Map()
+  for(let item of all){
+   const k=Math.floor(item[0].elements[14]/32)
+   if(!sections.has(k))sections.set(k,[])
+   sections.get(k).push(item)
+  }
+  for(let list of sections.values()){
   let batch=new T.InstancedMesh(geo,solid,list.length)
   list.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,color.setHex(c))})
   batch.castShadow=batch.receiveShadow=true;root.add(batch)
+  }
  }
  batches.clear()
  // The reach shares the upstream surface elevation. Flow is reconstructed from
  // absolute travel, so rewinding restores each ripple and fragment exactly.
  const moving=new T.Group();root.add(moving)
  let stream=new T.Mesh(cube,new T.MeshLambertMaterial({color:0x238b93}))
- stream.scale.set(10,1.46,38);stream.position.set(0,-.73,33);stream.receiveShadow=true;moving.add(stream)
+ stream.scale.set(10,1.46,196);stream.position.set(0,-.73,112);stream.receiveShadow=true;moving.add(stream)
  function dynamic(geo,n,palette,material=solid){
   const m=new T.InstancedMesh(geo,material,n);m.frustumCulled=false
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);for(let i=0;i<n;i++)m.setColorAt(i,color.setHex(palette[i%palette.length]))
@@ -193,6 +301,21 @@ window.downstream=function downstream(g){
  function move(m,i,x,y,z,w,h,d,rx,ry,rz){
   o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);o.updateMatrix();m.setMatrixAt(i,o.matrix)
  }
+ // Invert the travel integral once. Flecks decelerate with the current
+ // in the last 26 m and never drift or teleport during a rewind.
+ function taper(z){
+  let t=min(1,max(0,(z-140)/26))
+  return 1-.87*t*t*(3-2*t)
+ }
+ const trace=[52],step=.125
+ while(trace[trace.length-1]<210){
+  let z=trace[trace.length-1];trace.push(z+step*taper(z))
+ }
+ const tail=dynamic(cube,1220,[0x5cb6b1,0x8fd6c4,0x48a4a5,0x6ecaae,0xe3f3d9],new T.MeshBasicMaterial())
+ const flecks=Array.from({length:tail.count},(_,i)=>{
+  let u=rand()*2-1
+  return [u,rand()*(trace.length-1),(1-.53*u*u)*(.9+rand()*.1)/step,rand(),rand(),rand()*6.28]
+ })
  function update(time,water,travel){
   moving.position.y=water
   for(let i=0;i<seeds.length;i++){
@@ -213,7 +336,15 @@ window.downstream=function downstream(g){
     move(logs,j+2,x-.066*fade,.105,z,.041*fade,.185*fade,.043*fade,0,theta,.67)
    }
   }
-  for(let m of [streaks,foam,logs])m.instanceMatrix.needsUpdate=true
+  for(let i=0;i<flecks.length;i++){
+   let [u,v,rate,a,b,k]=flecks[i],q=(v+travel*rate)%(trace.length-1),j=q|0
+   let z=trace[j]+(trace[j+1]-trace[j])*(q-j),slack=taper(z),theta=k+z*.66
+   let x=3.78*u+.143*sin(theta),shore=abs(u)>.77
+   const fade=max(.001,min(1,(z-52)*1.7,(210-z)*1.7,slack*2.9-b+.39))
+   let len=(i%5===4?.11:.33)*(1+a*1.88)*(shore?1.3:1)*(.42+.58*slack)*fade
+   move(tail,i,x,.007+.001*(i%4),z,(.032+.066*b)*fade,.009,len,0,.096*cos(theta),0)
+  }
+  for(let m of [streaks,foam,logs,tail])m.instanceMatrix.needsUpdate=true
  }
  update(0,-.55,0)
  return {update}

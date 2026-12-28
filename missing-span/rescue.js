@@ -30,7 +30,7 @@ for(let d of document.querySelectorAll('dialog'))d.onclose=()=>{last=0;dirty=tru
 $('how').onclick=()=>show('guide')
 $('scenario').onclick=()=>show('select')
 const requested=R.cases.findIndex(c=>location.hash==='#'+c.title.toLowerCase().replaceAll(' ','-'))
-const initial=requested<0?1:requested
+const initial=requested<0?6:requested
 R.cases.forEach((c,i)=>{
  let b=document.createElement('button')
  b.innerHTML=c.title+' · '+c.n+' people · '+(c.flow+(c.pulse||0)).toFixed(1)+' m/s<span>'+c.note+'</span>'
@@ -40,6 +40,7 @@ R.cases.forEach((c,i)=>{
 addEventListener('hashchange',()=>{let i=R.cases.findIndex(c=>location.hash==='#'+c.title.toLowerCase().replaceAll(' ','-'));if(i>=0&&state.idx!==i)start(i)})
 function home(){watch=-1;view=0;yaw=tilt=0;zoom=1;aim=null;dirty=true}
 function start(i){
+ $('scrub').max=R.duration*R.hz;clearStick()
  featured=-1;home();state=R.start(i);playing=false;elapsed=last=seq=0;toast='';shadow='';backup=null
  commands=[];history=[R.copy(state)]
  // Preserve the whole fall for replay and start at the first rescue window.
@@ -49,13 +50,16 @@ function start(i){
  Array.from($('list').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
 }
 function status(v){
- if(v.mode==='out')return 'Beyond 38 m'
- if(v.mode==='safe')return ({pair:'Helped ashore',line:'Line rescue',partner:'Helped ashore',barrier:'Barrier rescue',bank:'Reached bank'})[v.why]||'Ashore'
+ if(v.id===-2)return v.mode==='climb'?'Coming ashore': v.mode==='safe'?'Recovered':v.mode==='deck'?'With Mara':state.player?.tow===-2?'Towing':'Drifting'
+ if(v.mode==='swim'&&state.player?.tow===v.id)return 'In tow'
+ if(v.mode==='safe')return ({tow:'You rescued',pair:'Helped ashore',line:'Line rescue',partner:'Helped ashore',barrier:'Barrier rescue',bank:'Reached bank'})[v.why]||'Ashore'
  if(v.mode==='deck')return 'On deck'
  if(v.mode==='climb')return 'Climbing out'
  if(v.mode==='fall')return 'Falling'
  if(v.mode==='haul')return 'On a line'
  if(v.grip)return 'On barrier'
+ if(v.z>171)return 'At the net'
+ if(v.energy<.08)return 'Exhausted'
  return v.link>=0?'With '+state.people[v.link].name:'Swimming'
 }
 function roster(){
@@ -64,13 +68,13 @@ function roster(){
  while(baseline.frame<state.frame)R.step(baseline)
  let ref=R.count(baseline)
  people.replaceChildren()
- for(let p of state.people){
+ for(let p of [state.people[state.mara],state.chair,...state.people.filter(v=>!v.chairUser).sort((a,b)=>(a.mode==='safe')-(b.mode==='safe')||b.z-a.z)]){
  let b=document.createElement('button')
- b.innerHTML=p.name+' · '+max(0,p.z-2).toFixed(1)+' m<span>'+status(p)+'</span>';b.dataset.state=p.mode
- b.onclick=()=>{home();watch=p.id;$('roster').close();if(p.mode==='out'){let f=state.frame;while(f>0&&history[Math.floor(f/60)]?.people[p.id].mode==='out')f-=60;seek(max(0,f-88))}}
+ b.innerHTML=(p.passed?'● ':'')+p.name+' · '+max(0,p.z-2).toFixed(1)+' m<span>'+status(p)+'</span>';b.dataset.state=p.mode
+ b.onclick=()=>{$('roster').close();follow(p.id)}
  people.append(b)
  }
- setText('recap',state.ever+' of '+state.people.length+' entered the river · '+n.safe+' ashore · '+n.out+' beyond view. '+state.lifts+' pairs made it out together. '+state.throws+' rings thrown. '+state.breaks+' grips lost. '+(state.broken?'The barrier broke. ':'')+'At this time without intervention, '+ref.safe+' ashore and '+ref.out+' beyond view. Distances run downstream from the span.')
+ setText('recap',state.ever+' entered · '+n.safe+' ashore · '+n.passed+' crossed 38 m · '+state.tows+' towed in · '+state.lifts+' pairs landed. Without you, '+ref.safe+' ashore at this time.')
  show('roster')
 }
 $('roll').onclick=$('stats').onclick=roster
@@ -82,25 +86,67 @@ function step(){
  if(state.frame%60===0&&!history[state.frame/60])history[state.frame/60]=R.copy(state)
 }
 function seek(frame){
- frame=clip(Math.round(frame),0,R.hz*R.duration)
+ frame=clip(Math.round(frame),0,+$('scrub').max)
  let i=min(Math.floor(frame/60),history.length-1)
  state=R.copy(history[i]);seq=0;while(seq<commands.length&&commands[seq].f<=state.frame)seq++
  while(state.frame<frame)step()
  dirty=true;elapsed=last=0;toast='';aim=null;shadow='';featured=-1
 }
-function valid(v){return state.entry>=0&&v.mode==='swim'&&!v.grip&&(v.link<0||!state.people[v.link].ring)}
+const subject=id=>R.subject(state,id)
+const valid=v=>R.canRing(state,v)
+function pickTarget(){
+ let p=state.player
+ let list=state.people.filter(v=>R.towable(state,v))
+ if(p)list.sort((a,b)=>hypot(p.x-a.x,p.z-a.z)-hypot(p.x-b.x,p.z-b.z))
+ else list.sort((a,b)=>Number(b.chairUser)-Number(a.chairUser)||b.z-a.z)
+ let wanted=subject(watch)
+ return R.towable(state,wanted)?wanted:list[0]||(R.towable(state,state.chair)?state.chair:null)
+}
+function follow(id){
+ let v=subject(id)
+ if(state.player){
+  if(state.player.tow!==-1){say('Finish this tow or release first.');return}
+  if(R.towable(state,v)){doAction('aim',id);return}
+  say(v.name+' · '+status(v));return
+ }
+ let previous=watch;home();watch=id===previous?-1:id
+}
+$('mara').onclick=()=>follow(state.mara)
+$('chair').onclick=()=>follow(-2)
+$('jump').onclick=()=>{
+ let target=pickTarget();if(!target)return
+ home();doAction('jump',target.id)
+}
+$('bank').onclick=()=>doAction('bank')
+$('letgo').onclick=()=>doAction('letgo')
+$('aim').onclick=()=>{let a=R.towable(state,subject(state.player?.goal))?subject(state.player.goal):pickTarget();if(a)doAction('aim',a.id)}
+$('past').onclick=()=>{
+ playing=false;home();seek(0)
+ while(!R.count(state).passed&&state.frame<60*R.hz)step()
+ let end=state.frame+90
+ while(!state.people[state.mara].passed&&state.frame<end&&state.frame<60*R.hz&&R.count(state).passed)step()
+ let v=state.people[state.mara]
+ if(!v.passed)v=state.people.filter(p=>p.passed).sort((a,b)=>b.z-a.z)[0]
+ if(v){watch=v.id;say(v.name+' crossed 38 m. Still in view.')}
+ else say('Nobody crossed 38 m in the first minute.')
+ dirty=true
+}
 function doAction(k,id=-1){
  if(!R.act(state,k,id)){say(k==='throw'?'No free line or already held.':'Action unavailable.');return}
  commands=commands.filter(e=>e.f<=state.frame);commands.push({k,id,f:state.frame});seq=commands.length
  history.length=Math.floor(state.frame/60)+1;if(state.frame%60===0)history[state.frame/60]=R.copy(state)
  
  if(k==='boom'){say('Barrier opening 19 m downstream.');tone(149,.25)}
- if(k==='throw'){featured=id;featureEnd=state.time+2.25;say('Line to '+state.people[id].name+(state.people[id].link>=0?' and '+state.people[state.people[id].link].name:'')+(playing?'.':'. Press Play.'),2.4);tone(375,.27,.077,95)}
- if(state.frame===0)playing=true
+ if(k==='throw'){featured=id;featureEnd=state.time+2.25;say('Line to '+state.people[id].name+(state.people[id].link>=0?' and '+state.people[state.people[id].link].name:'')+'.',2.4);tone(375,.27,.077,95)}
+ if(k==='jump'||k==='stroke'||k==='aim'||k==='bank'||k==='letgo'||k==='throw'||k==='boom'){
+  if(!playing)last=0
+  playing=true
+  if(k==='jump'||k==='aim'||k==='bank')toast=''
+ }
  dirty=true
 }
 function cast(){
- let target=state.people.filter(valid).sort((a,b)=>b.z-a.z+5*(a.strength-b.strength))[0]
+ let target=valid(subject(watch))?subject(watch):state.people.filter(valid).sort((a,b)=>b.z-a.z+5*(a.strength-b.strength))[0]
  if(target)doAction('throw',target.id)
 }
 $('fall').onclick=()=>{home();seek(0);playing=true}
@@ -108,22 +154,36 @@ $('boom').onclick=()=>doAction('boom')
 $('rope').onclick=cast
 $('scrub').oninput=e=>{playing=false;seek(+e.target.value)}
 $('reset').onclick=()=>start(state.idx)
-$('cam').onclick=()=>{let next=watch>=0?0:(view+1)%3;home();view=next}
+$('cam').onclick=()=>{if(state.player){zoom=zoom<1.1?1.38:1;dirty=true;return}let next=watch!==-1?0:(view+1)%3;home();view=next}
 $('track').onclick=home
 $('rate').onclick=()=>{speed=({0:0.25,0.25:0.5,0.5:1,1:2,2:0})[speed];dirty=true}
-function done(){return state.frame>=R.duration*60||state.people.every(v=>v.mode==='out'||v.mode==='safe')&&state.time>5&&state.people.every(v=>v.mode!=='safe'||v.speed<.04)}
+function done(){return !state.player&&state.people.every(v=>v.mode==='safe')&&state.chair.mode==='safe'}
 $('play').onclick=()=>{
  if(done()){backup=R.count(state);home();seek(0);playing=true}else playing=!playing
  last=0;dirty=true
 }
 function message(n){
  if(toast&&performance.now()<expiry)return toast
- if(watch>=0){let p=state.people[watch];return p.name+' · '+status(p)+' · '+max(0,p.z-2).toFixed(1)+' m'}
- if(done())return n.water? n.water+' still in the water. Check roll call.':n.out?n.safe+' ashore. '+n.out+' beyond view. Rewind to help.':'Everyone ashore. '+state.lifts+' pairs made it.'
+ let player=state.player
+ if(player){
+  if(player.mode==='climb')return 'Coming ashore.'
+  if(player.mode==='jump')return 'You wear yellow. Drag to swim.'
+  if(player.returning)return R.wall(player.z)?'Wall · heading for the next gap.':'Swimming for the bank.'
+  if(player.tow!==-1)return 'Holding '+subject(player.tow).name+' · Swim to shore.'
+  if(player.assist&&R.towable(state,subject(player.goal)))return 'Reaching '+subject(player.goal).name+' · Drag to steer.'
+  return 'Drag to swim. Tap a target to follow.'
+ }
+ if(watch!==-1){let p=subject(watch);return p.name+' · '+status(p)+' · '+max(0,p.z-2).toFixed(1)+' m'}
+ if(done())return 'Everyone ashore. Wheelchair recovered.'
+ if(n.safe===state.people.length)return 'All ashore. Recover the chair.'
+ if(state.entry>=0&&n.passed>0){
+  let net=state.people.filter(v=>v.z>171&&v.mode==='swim').length
+  return net?net+' at the net. Jump in or throw a ring.':n.passed+' crossed 38 m. Follow anyone.'
+ }
  if(!state.frame)return 'The entire crowd will fall in.'
  if(!state.failed)return 'Joint at '+Math.round(100*state.ratio)+'% of capacity.'
  if(state.entry<0)return 'The centre joint gave way.'
- if(!state.throws&&state.ever===n.water&&state.frame-state.entry<88)return 'All '+n.water+' in the river. Tap a swimmer.'
+ if(!state.throws&&state.ever===n.water&&state.frame-state.entry<88)return 'All '+n.water+' in. Jump in to reach Mara.'
  if(state.broken&&state.people.some(v=>abs(v.z-21)<3&&valid(v)))return 'Barrier broken. Tap swimmers to help.'
  if(state.idx===2&&state.flow>4.7)return 'Second surge. Tap to throw a ring.'
  if(state.impact<4&&!state.throws)return 'Tap a swimmer to throw a ring.'
@@ -132,43 +192,79 @@ function message(n){
 }
 function hud(){
  let n=R.count(state),used=R.lines(state)
- for(let [id,key] of Object.entries({on:'deck',wet:'water',safe:'safe',out:'out'}))setText(id,n[key])
- setText('status',message(n));setText('flow',state.flow.toFixed(1)+' m/s');setText('clock',state.time.toFixed(1)+' s')
+ for(let [id,key] of Object.entries({on:'deck',wet:'water',safe:'safe',out:'passed'}))setText(id,n[key])
+ setText('status',message(n));let focus=state.player||subject(watch)||state.people.filter(v=>v.mode==='swim').sort((a,b)=>b.z-a.z)[0]
+ setText('flow',focus&&focus.z>=40||state.player?Math.round(focus.z-2)+' m ↓':state.flow.toFixed(1)+' m/s');setText('clock',state.time.toFixed(1)+' s')
+ if(state.frame>=+$('scrub').max)$('scrub').max=state.frame+R.duration*R.hz
  $('scrub').value=state.frame;setText('rate',speed?speed+'×':'Auto')
  setText('play',playing?'Pause':done()?'Replay':state.frame?'Play':'Run')
  setText('dry',state.failed&&n.deck?'Falling':'On deck')
  $('boom').classList.toggle('broken',state.broken);$('boom').disabled=state.boom>=0||done();setText('boom',state.broken?'Broken':state.boom>=0?state.time-state.boom>1.05?'Rigged':'Opening':'Barrier')
  $('rope').disabled=done()||used>=3||!state.people.some(valid);setText('rope','Ring · '+(3-used))
- $('track').hidden=watch<0;if(watch>=0)setText('track',state.people[watch].name+'  ×')
- $('cam').lastElementChild.textContent=watch>=0?'Follow':['Auto','Wide','Span'][view]
+ let p=state.player,target=pickTarget()
+ for(let b of ['jump','rope','boom'])$(b).hidden=!!p
+ for(let b of ['bank','aim','letgo'])$(b).hidden=!p
+ $('letgo').disabled=!p||p.tow===-1
+ $('aim').disabled=!p||p.tow!==-1||!target
+ $('jump').disabled=state.entry<0||!target
+ $('bank').disabled=p?.mode==='climb'
+ if(p?.mode==='climb')$('letgo').disabled=$('aim').disabled=true
+ setText('jump',watch===-2&&target?.id===-2?'Get chair':'Jump in')
+ $('track').hidden=watch===-1||!!p;if(watch!==-1)setText('track',subject(watch).name+'  ×')
+ for(let [btn,id] of [['chair',-2],['mara',state.mara]])$(btn).classList.toggle('active',(p?p.goal:watch)===id)
+ $('cam').lastElementChild.textContent=p?'Swim':watch!==-1?'Follow':['Auto','Wide','Span'][view]
+ if(!p)clearStick()
+}
+let origin=null
+function clearStick(){origin=null;$('stick').hidden=true}
+function stroke(x,z){
+ if(!state.player||state.player.mode==='climb')return
+ let l=max(1,hypot(x,z));doAction('stroke',[Math.round(x/l*100)/100,Math.round(z/l*100)/100])
 }
 const pointers=new Map();let gesture=0
 const gap=()=>{let [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y)}
-canvas.onpointerdown=e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);gesture=pointers.size===1?0:100}
+canvas.onpointerdown=e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);gesture=pointers.size===1?0:100
+ if(state.player&&pointers.size===1)origin=[e.clientX,e.clientY]
+}
 canvas.onpointermove=e=>{
  let old=pointers.get(e.pointerId);if(!old)return
  let a=e.clientX-old.x,b=e.clientY-old.y,prevGap=pointers.size===2?gap():0;gesture+=abs(a)+abs(b);old.x=e.clientX;old.y=e.clientY
  if(prevGap)zoom=clip(zoom*gap()/prevGap,.55,2.8)
- else {yaw-=a*.008;tilt=clip(tilt+b*.006,-.61,.85)}
+ else if(state.player&&origin&&gesture>6){
+  let x=e.clientX-origin[0],z=e.clientY-origin[1],l=max(42,hypot(x,z)),o=$('stick')
+  o.hidden=false;o.style.left=origin[0]+'px';o.style.top=origin[1]+'px'
+  o.firstElementChild.style.transform='translate('+36*x/l+'px,'+36*z/l+'px)'
+  stroke(x/42,z/42)
+ }else if(!state.player){yaw-=a*.008;tilt=clip(tilt+b*.006,-.61,.85)}
  dirty=true
 }
-canvas.onpointercancel=e=>pointers.delete(e.pointerId)
+function releasePad(){if(!$('stick').hidden&&state.player)stroke(0,0);clearStick()}
+canvas.onpointercancel=e=>{pointers.delete(e.pointerId);releasePad()}
 canvas.onpointerup=e=>{
- pointers.delete(e.pointerId);if(gesture>7||pointers.size)return
+ pointers.delete(e.pointerId);releasePad();if(gesture>6||pointers.size)return
  let found=null,r=41
- for(let v of state.people){
- if(v.mode==='out')continue
+ for(let v of [...state.people,state.chair]){
  let pt=new V(v.x,v.y+(['swim','haul'].includes(v.mode)?.24:1.02),v.z).project(camera)
  let d=hypot((pt.x+1)*W/2-e.clientX,(1-pt.y)*H/2-e.clientY)
  if(d<r){found=v;r=d}
  }
+ if(state.player){if(found)follow(found.id);return}
+ if(found===state.chair){follow(-2);return}
  if(found&&valid(found))doAction('throw',found.id)
  else if(found&&found.mode==='deck'){watch=found.id;dirty=true;aim=null}
- else if(found)say(found.name+' · '+status(found))
+ else if(found)follow(found.id)
  else if(state.failed)say('Tap a swimmer or use Ring.')
 }
 canvas.onwheel=e=>{e.preventDefault();zoom=clip(zoom*Math.exp(-e.deltaY*.001),.55,2.8);dirty=true}
-addEventListener('keydown',e=>{if(dialog()||e.target.matches('button,input'))return
+const keys=new Set(),axes={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]}
+function drive(){
+ let x=0,z=0;for(let k of keys){x+=axes[k][0];z+=axes[k][1]}
+ stroke(x,z)
+}
+addEventListener('keyup',e=>{if(keys.delete(e.code)&&state.player)drive()})
+addEventListener('keydown',e=>{if(dialog())return
+ if(state.player&&axes[e.code]&&(e.target!==$('scrub')||e.code.startsWith('Key'))){e.preventDefault();if(!e.repeat){keys.add(e.code);drive()}return}
+ if(e.target.matches('button,input')||state.player)return
  if(e.code==='Space'){e.preventDefault();$('play').click()}
  if(e.key==='r')cast();if(e.key==='f')$('fall').click();if(e.key==='b')$('boom').click()
 })
@@ -176,7 +272,24 @@ let featured=-1,featureEnd=0
 function labelPair(){
  let tag=$('helping'),p=state.people[featured]
  tag.hidden=true
- if(watch>=0||view===2||!state.failed)return
+ let me=state.player
+ $('you').hidden=!me
+ if(me){
+  let a=new V(me.x,me.y+.64,me.z).project(camera)
+  $('you').style.left=(a.x+1)*W/2+'px';$('you').style.top=((1-a.y)*H/2-5)+'px'
+ }
+ let pinned=me?subject(me.tow!==-1?me.tow:me.goal):subject(watch)
+ if(!me&&watch===-1&&view!==2&&state.entry>=0&&!state.throws&&state.time<5)pinned=state.people[state.mara]
+ if(pinned){
+  let a=new V(pinned.x,pinned.y+(pinned.mode==='deck'?1.76:.64),pinned.z).project(camera)
+  let x=(a.x+1)*W/2,y=(1-a.y)*H/2-7
+  if(me&&Math.abs(x-parseFloat($('you').style.left))<82&&Math.abs(y-parseFloat($('you').style.top))<33)y-=34
+  if(x<0||x>W||y<$('scenario').getBoundingClientRect().bottom+28||y>$('console').getBoundingClientRect().top)return
+  tag.hidden=false;tag.style.left=clip(x,79,W-79)+'px';tag.style.top=y+'px'
+  setText('helping',pinned.name+(me?.tow===pinned.id?' · In tow':pinned.link>=0?' + '+state.people[pinned.link].name:''))
+  return
+ }
+ if(me||view===2||!state.failed)return
  if(!p||p.mode==='out'||p.link<0&&!p.ring||featureEnd<state.time||featureEnd-state.time>2.5){
  p=state.people.filter(v=>v.link>v.id).sort((a,b)=>b.z-a.z)[0]
  if(!p)return
@@ -199,15 +312,23 @@ function lens(dt){
  let x=0,z=mix(2,(lead+rear)/2,p),a=mix(.25,.02,p),b=mix(.53,1.04,p),width=11.1,height=6.6
  let y=mix(1.07,.23,p)
  if(state.failed){height=max(height,(lead-rear)*1.21+4);width=mix(11.1,10.9,p)}
- if(view===1){width=19;height=17;a=.04;b=1.22}
+ if(view===0&&lead-rear>11){
+ let cut=clip((lead-rear-11)/6,0,1)
+ z=mix(z,lead-5.4,cut);width=mix(width,13.5,cut);height=mix(height,15,cut);b=mix(b,1.19,cut)
+}
+ if(view===1){width=19;height=max(17,(lead-rear)*1.13+3);a=.04;b=1.22}
  if(view===2){width=13.5;height=10;a=.25;b=.67;z=2}
- if(watch>=0){
- let v=state.people[watch];x=v.x;z=v.z;y=v.y+(v.mode==='swim'||v.mode==='haul'?.35:1)
+ if(watch!==-1){
+ let v=subject(watch);x=v.x;z=v.z;y=v.y+(v.mode==='swim'||v.mode==='haul'?.35:1)
  width=5.1;height=4.65;a=.16;b=v.mode==='deck'?.39:.79
+ }
+ if(state.player){
+  const me=state.player
+  x=me.x*.15;z=me.z+.8;y=.23;width=11.9;height=8.3;b=1.19;a=0
  }
  const top=$('scenario').getBoundingClientRect().bottom,bot=$('console').getBoundingClientRect().top
  let open=max(118,bot-top),mid=(top+bot)/2
- let target=[x,y,z,a+yaw,clip(b+tilt,.21,1.54),max(width,height*W/open)/zoom]
+ let target=[x,y,z,a+(state.player?0:yaw),clip(b+(state.player?0:tilt),.21,1.54),max(width,height*W/open)/zoom]
  let q=!aim||!playing?1:1-Math.exp(-11*dt)
  aim=target.map((v,i)=>mix(aim?aim[i]:v,v,q))
  let [cx,cy,cz,A,B,L]=aim
@@ -227,10 +348,15 @@ function loop(ms){
  if(toast&&ms>=expiry)toast=''
  dirty=false
  if(playing){
- let before=state.failed,washed=state.ever,lifts=state.lifts,torn=state.broken
+ let prevPlayer=state.player?.tow,was=!!state.player,before=state.failed,washed=state.ever,lifts=state.lifts,torn=state.broken
  let scale=speed||(state.failed?state.impact<1.08?.27:.53:.8)
  elapsed+=dt*scale*60
  while(elapsed>=1&&!done()){step();elapsed--}
+ if(was&&!state.player){
+   clearStick();keys.clear();home();playing=false
+   if(prevPlayer!==-1){watch=prevPlayer;say(subject(prevPlayer).name+' · Landed. Jump in again.',2);tone(611,.28)}
+   else say('Back on the bank.')
+ }else if(state.player?.tow!==-1&&state.player?.tow!=null&&prevPlayer===-1){tone(510,.25);toast=''}
  if(!before&&state.failed){tone(90,.7,.2,28);tone(282,.28,.105,50)}
  if(washed<state.ever)tone(112,.35,.055,57)
  if(torn!==state.broken)tone(245,.42,.11,27)
@@ -238,11 +364,15 @@ function loop(ms){
  if(done()){playing=false;dirty=true}
  }
  hud();lens(dt);labelPair()
- let k=state.idx+'-'+Math.floor(state.frame/4)+'-'+state.throws
+ let k=state.idx+'-'+Math.floor(state.frame/4)+'-'+state.throws+'-'+Math.floor(aim[2]/12)
  if(shadow!==k){renderer.shadowMap.needsUpdate=true;shadow=k}
- env.update(state);renderer.render(scene,camera)
+ env.update(state,aim[2]);renderer.render(scene,camera)
 }
-document.addEventListener('visibilitychange',()=>{pointers.clear();last=0;dirty=true})
+function suspend(){
+ if(keys.size&&state.player)stroke(0,0)
+ keys.clear();pointers.clear();releasePad();if(state.player)playing=false;last=0;dirty=true
+}
+document.addEventListener('visibilitychange',suspend);addEventListener('blur',suspend)
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();playing=false;setText('status','Graphics paused. Restoring the river…')})
 canvas.addEventListener('webglcontextrestored',()=>{dimensions();shadow='';dirty=true})
 start(initial);requestAnimationFrame(loop)

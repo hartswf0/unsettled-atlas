@@ -26,7 +26,7 @@ function reach(scene){
  let rail=p.children[0],m=new T.Matrix4()
  for(let i=0;i<rail.count;i++){rail.getMatrixAt(i,m);if(m.elements[14]>.96&&m.elements[13]>.06)torn.push([rail,i,m.clone()])}}
  let rot=new T.Matrix4(),tmp=new T.Matrix4()
- function update(s){
+ function update(s,focus){
  let t=s.time,w=s.water
  g.update(s.travel,10.7,1,1,2026,'rig',0)
  rig.apply({...s,x:0,y:0,z:0,pitch:0,tilt:0,spin:0,drop:-1},{mass:0})
@@ -35,13 +35,22 @@ function reach(scene){
  // Sun follows the active reach without changing the incoming angle.
  let wet=s.people.filter(v=>v.mode==='swim'||v.mode==='haul')
  let mid=wet.length?wet.reduce((r,v)=>r+v.z,0)/wet.length:2
- let bias=Math.floor(mid/12)*12
+ let bias=Math.floor((focus??mid)/12)*12
  g.sun.target.position.z=bias;g.sun.position.z+=bias;g.sun.target.updateMatrixWorld()
  let frac=min(1,max(0,(s.impact-.11)/.31))
  rot.makeTranslation(0,0,1.03).multiply(tmp.makeRotationX(frac*2.26)).multiply(tmp.makeTranslation(0,0,-1.03))
  for(let [rail,i,m] of torn){rail.setMatrixAt(i,tmp.multiplyMatrices(rot,m));rail.instanceMatrix.needsUpdate=true}
- actors.update(s.people,t,w);channel.update(t,w,s.travel)
+ actors.update(s.player||s.landed?[...s.people,s.player||s.landed]:s.people,t,w,s.chair);channel.update(t,w,s.travel)
  bits.count=glow.count=float.count=0
+ let p=s.player
+ if(p){
+  const b=River.subject(s,p.tow)
+  if(b&&p.mode==='swim')line(glow,0xff6924,p.x,p.y+.19,p.z,b.x,w+.16,b.z,.086)
+  for(let i=0;i<8;i++){
+   let a=i*PI/4
+   mark(glow,0xffed36,p.x+.57*cos(a),p.y+.062,p.z+.57*sin(a),.21,.045,.076,-a-PI/2)
+  }
+ }
  for(let v of s.people){
  if(v.link>v.id){
  let b=s.people[v.link]
@@ -66,7 +75,7 @@ function reach(scene){
  if(prev&&!(i===15&&s.broken))line(glow,i%3===0?0xfff9d9:0xff6c13,...prev,x,y,z,.15)
  prev=[x,y,z]
  }}
- for(let l of s.logs)if(l.z<49&&l.z>-12){
+ for(let l of s.logs)if(l.z<172&&l.z>-12){
  let x=l.r*cos(l.a),z=l.r*sin(l.a)
  line(bits,0x603a25,l.x-x,w+.04,l.z-z,l.x+x,w+.04,l.z+z,.129)
  for(let i of [-1,1])line(bits,0xffb364,l.x+x*i*.75,w+.04,l.z+z*i*.75,l.x+x*i*.87,w+.04,l.z+z*i*.87,.14)

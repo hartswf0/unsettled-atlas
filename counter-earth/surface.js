@@ -13,7 +13,7 @@ void main(){
 const fragment=`
 uniform highp sampler2DArray photos;
 uniform sampler2D marble,lookup;
-uniform vec4 grid[7];
+uniform vec4 grid[8];
 uniform vec3 radial,east,north,sun;
 uniform float altitude,logDepthBufFC,ready;
 uniform vec2 poles;
@@ -75,7 +75,7 @@ vec2 offset(vec3 delta,vec3 normal){
  return vec2(lon,dy)/tau;
 }
 vec3 detail(vec3 base,vec2 delta,float range){
- for(int i=0;i<7;i++){
+ for(int i=0;i<8;i++){
   vec4 g=grid[i];
   if(g.w<=0.)continue;
   vec2 t=delta*g.z+g.xy;
@@ -139,13 +139,13 @@ const limit=64,size=256,bytes=size*size*4
 export function surface(T,scene){
  const radial=new T.Vector3(),east=new T.Vector3(),north=new T.Vector3(),sun=new T.Vector3()
  const poles=new T.Vector2(),altitude={value:0},ready={value:0}
- const grid=Array.from({length:7},()=>new T.Vector4(0,0,0,0))
- const layers=new Uint8Array(limit*bytes),indices=new Uint8Array(4*4*28)
+ const grid=Array.from({length:8},()=>new T.Vector4(0,0,0,0))
+ const layers=new Uint8Array(limit*bytes),indices=new Uint8Array(4*4*32)
  const photos=new T.DataArrayTexture(layers,size,size,limit)
  photos.minFilter=photos.magFilter=T.LinearFilter
  photos.colorSpace=T.SRGBColorSpace
  photos.needsUpdate=true
- const lookup=new T.DataTexture(indices,4,28)
+ const lookup=new T.DataTexture(indices,4,32)
  lookup.needsUpdate=true
  const marble=new T.TextureLoader().load(new URL('blue-marble.webp',import.meta.url).href,()=>ready.value=1)
  marble.colorSpace=T.SRGBColorSpace;marble.wrapS=T.RepeatWrapping
@@ -160,7 +160,7 @@ export function surface(T,scene){
  scene.background=new T.Color(0x050d19)
  scene.fog=new T.FogExp2(0xddebf5,.00048)
 
- // Seven overlapping 4x4 windows. A texture array lets a new image update
+ // Eight overlapping 4x4 windows. A texture array lets a new image update
  // exactly one 256px slice. Keep lower resolution coverage during travel.
  const canvas=document.createElement('canvas');canvas.width=canvas.height=size
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -217,10 +217,10 @@ export function surface(T,scene){
   scene.fog.density=1/(1600+h*3.3)
   time+=dt
   const u=mx(lon),v=my(clamp(lat,-89,89))
-  const level=Math.log2(40075016.686*cos/Math.max(60,h*.53))
+  const level=Math.log2(40075016.686*cos/Math.max(28,h*.53))
   const scan=time>=tick,requests=[]
   if(scan){
-   if(Math.abs(level-oldLevel)>.33||Math.hypot(u-oldU,v-oldV)*2**Math.min(17,level)>.65)lastMove=time
+   if(Math.abs(level-oldLevel)>.33||Math.hypot(u-oldU,v-oldV)*2**Math.min(19,level)>.65)lastMove=time
    oldU=u;oldV=v;oldLevel=level;tick=time+.09
    indices.fill(0)
    for(const [key,until] of missing)if(time>until)missing.delete(key)
@@ -272,8 +272,8 @@ export function surface(T,scene){
  // Never stall the camera for a pending or missing result.
  update.prime=([lon,lat],height=0)=>{
   if(Math.abs(lat)>85)return
-  const level=Math.log2(40075016.686*Math.cos(lat*D)/Math.max(60,height*.53))
-  const z=clamp(2*Math.round((level-1)/2)+1,5,17)
+  const level=Math.log2(40075016.686*Math.cos(lat*D)/Math.max(28,height*.53))
+  const z=clamp(2*Math.round((level-1)/2)+1,5,19)
   for(const depth of new Set([7,9,11,z-2,z,z-4].filter(i=>i<=z))){
    if(depth<5)continue
    const n=2**depth,x=mx(lon)*n,y=my(lat)*n

@@ -2,6 +2,16 @@
 
 Open [the globe](./), [the stop](./#stop), [the aerial comparison](./#history), or [the road experiment](./#possible). All are static pages. Serve the repository root over HTTP and visit /counter-earth/. No build or API keys are needed. Run `node verify.mjs` with Node 24 for the deterministic checks.
 
+## Search and gather
+
+Start with [Cuba](./#place=Cuba), [Honduras](./#place=Honduras) or [Knoxville](./#place=Knoxville%2C%20Tennessee). **Places** searches a local GeoNames index with 250 countries and territories and 35,195 populated places. The index includes extra towns for Cuba, Honduras and Tennessee. **Search more places online** submits a query to Open-Meteo geocoding. Coordinates use latitude, longitude. Tapping a name descends at that point. A pin follows the center when panning. The layers button cycles through all marks, map, traffic and imagery.
+
+**Gather data** freezes the selected center and available reports. A country view includes its indexed places, while nearby reports follow the displayed radius and can cross borders. World Bank figures are national and have different reference years. GeoNames counts have varying dates. Weather and air quality are model estimates for the grid cell at the pin. Wikipedia uses a 10 km radius. USGS events use at least 100 km. The panel links to the individual requests.
+
+**Save GeoJSON** exports the center, sampled geometry and reports with source links, query status and timestamps. View or copy the text if file downloads are restricted. Air, weather and statistics are properties of the center. GeoJSON coordinates use longitude, latitude. The tiles are generalized and capped at 200 names, 240 lines and 320 exterior building outlines. The map is for exploration. Blank regions can indicate missing coverage.
+
+See gazetteer.js for GeoNames CC BY 4.0 and Natural Earth source notes. Keep all world-*.tsv chunks together. Mobile browser checks covered Knoxville streets, Cuba country data and a separate Honduras to San Pedro Sula descent.
+
 ## From the plane to the waterfront
 
 Choose a yellow plane or **Follow**, then **Enter cockpit** and **Drop below**. One perspective camera travels to the selected aircraft's position at the tap. It continues to a routable road and shows the offset from the drop. **Drive to harbor** follows the marked road automatically. Hold **GO** to control acceleration or use the arrows and reverse to take over. **Speed** accelerates the car only. Tap the anchor to change harbors or reroute after steering. **Board** travels from the parked car to a recent local report. **Return to car** takes you back. Pinch to change distance and drag to look around.

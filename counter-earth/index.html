@@ -8,7 +8,7 @@
 <script>
 if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))location.replace('evidence.html'+location.hash)
 </script>
-<link rel="stylesheet" href="passage.css?v=coast2">
+<link rel="stylesheet" href="passage.css?v=field1">
 </head>
 <body>
 <main>
@@ -17,28 +17,32 @@ if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))loca
 <header>
 <button id="home" title="Pull back to space" aria-label="Pull back to space"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="13"/><ellipse cx="18" cy="18" rx="6" ry="13" transform="rotate(28 18 18)"/><ellipse cx="18" cy="18" rx="18" ry="5" transform="rotate(-28 18 18)" stroke="#ffae66"/></svg></button>
 <div id="title"><small id="status">UNSETTLED ATLAS</small><strong id="name">Counter Earth</strong></div>
-<button id="list" title="Search live reports" aria-label="Search live reports"><svg viewBox="0 0 30 30"><circle cx="12" cy="12" r="8"/><path d="M18 18L26 26"/></svg></button>
+<button id="list" title="Search places and reports" aria-label="Search places and reports"><svg viewBox="0 0 30 30"><circle cx="12" cy="12" r="8"/><path d="M18 18L26 26"/></svg></button>
 <button id="about" aria-label="Data sources and evidence layers">i</button>
 </header>
 <button id="metrics" disabled></button>
-<div id="zoom"><button id="harbors" aria-label="Choose harbor" hidden>⚓</button><button id="plus" aria-label="Zoom closer">+</button><button id="minus" aria-label="Pull away">−</button></div>
+<div id="zoom"><button id="harbors" aria-label="Choose harbor" hidden>⚓</button><button id="plus" aria-label="Zoom closer">+</button><button id="minus" aria-label="Pull away">−</button><button id="layers" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 30 30"><path d="M3 10l12-6 12 6-12 6zM3 15l12 6 12-6M3 20l12 6 12-6"/></svg><span>All</span></button></div>
 <div id="frame" hidden><button id="dismiss" aria-label="Close photo">×</button><div id="image"></div><small id="caption"></small></div>
 <section id="foot">
 <div id="hint" role="status"></div>
-<div id="actions"><button id="primary">Find a flight</button><button id="other">Cameras</button></div>
+<div id="actions"><button id="primary">Find a flight</button><button id="other">Cameras</button><button id="places">Places</button></div>
 <div id="pedals" hidden>
 <button data-control="left" aria-label="Steer left">←</button><button data-control="right" aria-label="Steer right">→</button>
 <output id="speed">0</output><button data-control="back">REV</button><button data-control="go">GO</button>
 </div>
 <div id="credit">Esri · OpenFreeMap · © OpenStreetMap</div>
 </section>
+<dialog id="field"><div class="row"><div><small id="fieldpoint"></small><h1 id="fieldtitle"></h1></div><button id="closefield" aria-label="Close data">×</button></div><div id="facts"></div><div id="download"><button id="save">Save GeoJSON</button></div></dialog>
 <dialog id="drawer"><div class="row"><h1>Counter Earth</h1><button id="close" aria-label="Close">×</button></div>
 <div id="directory">
 <div id="filters"><button>Planes</button><button>Ships</button><button>Cameras</button><button>Places</button><button>Harbors</button></div>
 <input type="search" id="query" placeholder="Search reports" aria-label="Search reports" autocomplete="off">
-<div id="results"></div>
+<div id="results"></div><div id="wideSearch" hidden><button id="morePlaces">Search more places online</button><div id="online"></div></div>
 </div>
 <div id="notes" hidden>
+<h2>Read the map</h2>
+<p>Search a country, city or latitude and longitude. Tap a name to descend, pinch for streets and building outlines, or use the layers button to cycle through all marks, map labels, traffic and imagery. Gather data takes a snapshot centered on the crosshair. A country view includes its cities and national figures. The weather, air, map and nearby reports are samples around the pin.</p>
+<p>Names and population estimates adapted from <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), country centers from Natural Earth. Figures are from different years. Extended search uses GeoNames via Open-Meteo. OpenFreeMap uses © OpenStreetMap contributors, ODbL. Weather and CAMS air models via <a href="https://open-meteo.com/">Open-Meteo</a>. World Bank, USGS and Wikipedia data depend on coverage. Searches stay on the device until you request more online. Gathering sends the selected location to public data providers.</p>
 <h2>One continuous journey</h2>
 <p>Tap a plane, then pinch closer to enter its cockpit. Drop below captures the aircraft’s position and finds a road beneath it. The nearest mapped port is selected by straight-line distance. Tap Drive to harbor or hold GO to follow the marked road. Steering or reversing takes over. Tap ⚓ to choose another port. At the waterfront, tap a reporting ship to board. Tap the globe to pull back.</p>
 <p>Drag to look around. Use + and − or pinch to change distance. Search for reports or a place. You can drive under a flight when mapped roads are available. The road begins at a routable point, which can be far from a drop over water. The camera travels the last distance to a vessel. Road geometry can differ from the illustrated streets. Fast travel speeds up the car only.</p>
@@ -55,7 +59,7 @@ if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))loca
 </div></dialog>
 </main>
 <script type="module">
-import('./crossing.js?v=coast2').catch(error=>{
+import('./crossing.js?v=field1').catch(error=>{
  console.error(error)
  document.getElementById('status').textContent='3D unavailable'
  document.getElementById('foot').innerHTML='<p>Check your connection and WebGL 2 support.</p><p><a href="./">Retry</a> · <a href="evidence.html">Open the field atlas</a></p>'

@@ -226,3 +226,34 @@ import {avio} from './traffic.js'
  }
  console.log('Local drop, port ranking, road turns, braking, ferry rejection, cameras and report age passed.')
 }
+
+import {placeIndex} from './gazetteer.js'
+import {coordinate,nearby as withinRadius} from './survey.js'
+import {geojson} from './field.js'
+{
+ const db=placeIndex(Array.from({length:13},(_,i)=>readFileSync(new URL('world-'+String(i).padStart(2,'0')+'.tsv',import.meta.url),'utf8')))
+ assert.equal(db.places.length,35445)
+ assert.equal(db.places.filter(o=>o.kind==='country').length,250)
+ assert.equal(new Set(db.places.map(o=>o.id)).size,35445)
+ for(const o of db.places)assert.ok(Math.abs(o.p[0])<=180&&Math.abs(o.p[1])<=90&&Number.isFinite(o.range))
+ const place=db.search('Knoxville, Tennessee')[0]
+ assert.equal(place.id,db.search('Knoxville TN')[0].id)
+ assert.equal(place.region,'Tennessee')
+ assert.equal(db.search('Honduras')[0].capital,'Tegucigalpa')
+ assert.equal(db.search('Cuba')[0].capital,'Havana')
+ assert.equal(db.search('La Habana')[0].code,'CU')
+ assert.equal(db.search('Chamelecon')[0].code,'HN')
+ assert.equal(db.search('San Pedro Sula')[0].code,'HN')
+ assert.equal(coordinate('88,99'),undefined)
+ assert.deepEqual(coordinate('35.9, -83.9').p,[-83.9,35.9])
+ assert.equal(withinRadius([{p:[179.99,0]}],[-179.99,0],3000).length,1)
+ const path=[[1,1],[2,1],[2,2],[1,1]]
+ const doc={place,cities:[db.search('Tegucigalpa')[0]],lines:[{path}],buildings:[{path,height:12}],weather:{current:{temperature_2m:14}}}
+ const collection=JSON.parse(JSON.stringify(geojson(doc)))
+ assert.equal(collection.type,'FeatureCollection')
+ assert.equal(collection.features[0].properties.weather.current.temperature_2m,14)
+ assert.deepEqual(collection.features.map(f=>f.geometry.type),['Point','Point','LineString','Polygon'])
+ assert.deepEqual(collection.features[0].geometry.coordinates,place.p)
+ assert.deepEqual(collection.features.at(-1).geometry.coordinates,[path])
+ console.log('Place index, aliases, antimeridian search, and GeoJSON serialization passed.')
+}

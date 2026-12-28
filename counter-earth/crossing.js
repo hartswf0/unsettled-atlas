@@ -1,7 +1,10 @@
+import {gazetteer} from './gazetteer.js'
+import {survey,coordinate,placeLabel,scaleName,nearby as closePlaces} from './survey.js'
+import {openField,widerSearch} from './field.js'
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'
 import {clamp,D,wrap,stop} from './earth.js'
 import {R,ease,mix,turn,transfer,gap,arc} from './course.js'
-import {surface} from './surface.js'
+import {surface} from './surface.js?v=field1'
 import {traffic,position,fresh,age,details,paths,colors,trail,cameraFrame} from './traffic.js?v=coast2'
 import {jet} from './jet.js'
 import {vessel} from './vessel.js'
@@ -103,6 +106,52 @@ feeds.center=()=>active.p
 const sessionSeed=Math.random(),regions=[[-71.04,42.36],[-74.02,40.69],[-122.35,47.60],[-122.4,37.8],[4.45,51.9],[-.07,51.51],[10.73,59.9],[139.76,35.62],[151.2,-33.86]]
 const startRegion=regions[Math.floor(sessionSeed*regions.length)]
 planet.p=startRegion.slice()
+const chart=survey(ctx)
+let index,selected,indexFailed=false,layer=0,webRequest
+function startIndex(){
+ indexFailed=false
+ gazetteer().then(data=>{
+  index=data;chart.index=data
+  if($('drawer').open&&searchKind===3)results()
+  if(init.startsWith('#map=')&&init.split(',').length===4){
+   const [y,x,r,id]=init.slice(5).split(',').map(Number)
+   const place=data.places.find(o=>o.id===id)
+   init=''
+   if(Math.abs(y)<84&&Math.abs(x)<=180&&r>0)visit(place||{p:[x,y],name:'Map pin',kind:'point'},r)
+  }
+  if(init.startsWith('#place=')){
+   const match=data.search(new URLSearchParams(init.slice(1)).get('place'),1)[0]
+   init=''
+   if(match)visit(match)
+   else browse(3)
+  }
+ }).catch(()=>{indexFailed=true;if($('drawer').open&&searchKind===3)results()})
+}
+startIndex()
+function visit(o,r=o.range||2500){
+ if(o.kind==='country'&&w/h<.46&&r===o.range)r*=.46*h/w
+ selected=o
+ planet.p=o.p.slice();planet.name=o.name
+ const dest=clamp(r,65,maxRange)
+ go(planet,dest)
+ chart.update(planet.p,dest,cam.aspect)
+ if(dest<350000)feeds.watchPort(o.p)
+}
+function forget(){
+ selected=null;planet.name='Counter Earth'
+}
+function gather(){
+ const p=planet.p.slice()
+ const point=selected||{p,name:'Map pin',kind:'point'}
+ chart.update(p,range,cam.aspect)
+ openField({place:point,r:range,atlas:index,chart,feeds,visit,via,here:dropHere})
+}
+$('places').onclick=()=>browse(3)
+$('layers').onclick=()=>{
+ layer=(layer+1)%4
+ $('layers').querySelector('span').textContent=['All','Map','Traffic','Photo'][layer]
+ say(['Labels and reports','Map labels only','Traffic and cameras','Imagery only'][layer],2)
+}
 function recommend(){
  let d=Infinity,pick
  const center=active===planet?planet.p:startRegion
@@ -313,7 +362,7 @@ function zoom(k){
   else{leg.after=clamp((leg.after??leg.to)*k,lower(active),maxRange);leg.board=false}
   return
  }
- if(active===planet&&k<1&&range<200&&!routeRequest){dropHere(active.p);return}
+ if(active===planet&&k<1&&range<=66&&!routeRequest){dropHere(active.p);return}
  const n=normal(active)
  if(ride(active)&&desired<.18*n&&k>1){desired=n;centerLook=true}
  else{
@@ -321,11 +370,11 @@ function zoom(k){
   if(ride(active)&&desired<.55*n){desired=n*.05;centerLook=true}
  }
  if(desired>130&&active.k===4)brake()
- if(active===planet&&desired===maxRange)tilt=0
+ if(active===planet&&desired===maxRange){tilt=0;forget()}
 }
 function lower(a){return ride(a)?normal(a)*.05:a.k===4?5.6:65}
 function space(){
- planet.p=(oldFrame?.p||active.p).slice();go(planet,maxRange)
+ forget();planet.p=(oldFrame?.p||active.p).slice();go(planet,maxRange)
 }
 function camera(t,dt){
  let f
@@ -500,11 +549,11 @@ async function openImage(a,refresh=false){
  }
 }
 $('dismiss').onclick=closeImage
-function projected(p,alt=0){
+function projected(p,alt=0,unclipped=false){
  const v=unit(p).multiplyScalar(R+alt)
  if(v.dot(cam.position)<R*R)return
  v.project(cam)
- if(v.z>1||v.z< -1||Math.abs(v.x)>1.04||Math.abs(v.y)>1.04)return
+ if(v.z>1||v.z< -1||!unclipped&&(Math.abs(v.x)>1.04||Math.abs(v.y)>1.04))return
  return [(1+v.x)*w*.5,(1-v.y)*h*.5]
 }
 function plate(p,text,color,act){
@@ -517,6 +566,18 @@ function plate(p,text,color,act){
  ctx.beginPath();ctx.roundRect(x-b,y-15,b*2,30,9);ctx.fillStyle='#04121df0';ctx.fill();ctx.stroke()
  ctx.fillStyle=color;ctx.fillText(text,x,y+4.5)
  if(act)hits.push({x,y,b:b+2,act})
+}
+function mapLabels(r){
+ chart.draw(planet.p,r,w,h,selected,p=>projected(p,0,true),hits,(o,d,focus)=>{
+  if(focus&&r<380){gather();return}
+  visit(o,d)
+ })
+ if(r<3900000&&!selected){
+  ctx.save();ctx.translate(w/2,h/2);ctx.beginPath()
+  ctx.moveTo(-9,0);ctx.lineTo(9,0);ctx.moveTo(0,-9);ctx.lineTo(0,9)
+  ctx.lineWidth=4;ctx.strokeStyle='#001426';ctx.stroke()
+  ctx.lineWidth=1.5;ctx.strokeStyle='#ffca89';ctx.stroke();ctx.restore()
+ }
 }
 function draw(){
  ctx.clearRect(0,0,w,h);hits=[]
@@ -542,14 +603,21 @@ function draw(){
   }
   return
  }
- if(r<260&&!leg)return
+ if(active===planet){
+  chart.update(planet.p,r,cam.aspect)
+  if(layer===1||layer===3||r<260){
+   if(layer!==3)mapLabels(r)
+   return
+  }
+ }
+ if(r<260)return
  const cells=new Set()
  for(const k of [1,0,2]){
   const rows=feeds.rows[k]
   for(const o of rows){
    if(active.id===o.id||!fresh(o))continue
    const p=projected(r<300000&&k<2?position(o):o.p,k?5:o.alt??0)
-   if(!p||p[1]<85||p[1]>h-100)continue
+   if(!p||p[1]<131||p[1]>h-120||p[0]>w-74&&p[1]<237)continue
    const [x,y]=p,u=Math.round(x/29),v=Math.round(y/29),key=u+v*1000
    if(cells.has(key)||cells.has(key-1)||cells.has(key+1000)||cells.has(key-1000)||cells.has(key+1))continue
    if(active!==planet&&Math.hypot(w/2-x,h/2-y)<43)continue
@@ -573,7 +641,8 @@ function draw(){
   ctx.strokeStyle=colors[a.k];ctx.lineWidth=2;ctx.stroke()
   plate(projected(a.p,a.alt),a.name,colors[a.k],()=>go(a))
  }else if(active===planet){
-  if(suggested&&range>300000){
+  if(layer===0)mapLabels(r)
+  if(suggested&&range>3900000&&!selected){
    const o=suggested
    plate(projected(position(o),o.alt),o.name+'  ↘',colors[0],()=>via(o))
   }
@@ -581,25 +650,36 @@ function draw(){
 }
 function hud(){
  let a=active,n=a.name,status='UNSETTLED ATLAS',hint='',info='',primary='',other='',sourceLine='Esri · OpenFreeMap · © OpenStreetMap'
+ $('places').hidden=!!leg||a!==planet
+ $('layers').hidden=!!leg||a!==planet
  if(leg){
   n=leg.to===maxRange?'Counter Earth':active===car?'Market Square':n
   status='CAMERA · '+length(Math.max(1,cam.position.length()-R))
   hint=leg.to===maxRange?'Pulling back':active===car?'Helenankatu  →  Helsinki harbor':a.k===4?'Descending to the road':a.k===0?'Approaching flight':a.k===1?'Approaching ship':'Approaching '+n
  }else if(a===planet){
   info=feeds.rows.map((g,i)=>(g.length?g.length.toLocaleString('en-US'):feeds.status[i]||'…')+' '+['planes','ships','cameras'][i]).join(' · ')
-  if(range<90000){
-   n='Earth · '+length(range);info=coord(a.p)
-   primary='Drive here';choice=()=>dropHere(a.p.slice())
-   other='Cameras';otherAction=()=>browse(2);hint='Drag to move · Pinch to approach'
+  const explore=selected||range<3900000
+  if(explore){
+   n=selected?.name||'Map pin'
+   status=scaleName(range)+' · '+length(range)
+   const scope=selected?.region||selected?.category||selected?.country
+   info=coord(a.p)
+   if(scope&&scope!==n)info+='\n'+scope
+   primary='Gather data';choice=gather
+   other=range<85000?'Drive here':'Zoom in'
+   otherAction=range<85000?()=>dropHere(a.p.slice()):()=>zoom(.21)
+   hint=range>120000?'Tap a city or zoom in for streets':chart.busy?'Reading local map…':chart.problem?'Limited map coverage · Tap to explore':'Tap a name · Pinch for detail'
+
   }else{
    primary=suggested?'Follow '+suggested.name:'Find a flight'
    const pick=suggested;choice=()=>pick?via(pick):browse(0)
    other='Cameras';otherAction=()=>browse(2)
    hint='Tap a plane or ship · Pinch to zoom'
   }
-  if(feeds.rows[0][0]?.provider==='AvioADSB'){
+  if(explore)sourceLine='Esri · GeoNames · OpenFreeMap · © OpenStreetMap'
+  else if(feeds.rows[0][0]?.provider==='AvioADSB'){
    sourceLine='AvioADSB · CC BY-NC 4.0 · Open Waters · Fintraffic'
-   hint='Flight sample · A320s and regional reports'
+   hint='Tap a name to zoom · Sampled flights'
   }else sourceLine='Blue Marble · OpenSky · Fintraffic · Open Waters · MBTA'
  }else if(ride(a)){
   const o=a.o,sec=(Date.now()-o.at)/1000
@@ -738,7 +818,7 @@ function tap(x,y){
   const v=ray.ray.intersectSphere(new T.Sphere(V(),R),V())
   if(v){
    const p=ll(v)
-   if(Math.abs(p[1])<84){planet.p=p;go(planet,Math.max(95,range*.24))}
+   if(Math.abs(p[1])<84){forget();planet.p=p;go(planet,Math.max(65,range*.24))}
   }
  }else if(ride(active)){
   if(range>normal(active)*3)go(active)
@@ -758,6 +838,7 @@ canvas.onpointermove=e=>{
  start=null
  if(leg)return
  if(active===planet){
+  forget()
   const k=range/R/h/D
   planet.p=[wrap(planet.p[0]-dx*k/Math.max(.12,Math.cos(planet.p[1]*D))),clamp(planet.p[1]+dy*k,-83.9,83.9)]
  }else{
@@ -774,7 +855,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*.003,-.6,.6)))},{passive:false})
 const keys={ArrowUp:'go',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'back',KeyW:'go',KeyS:'back',KeyA:'left',KeyD:'right'}
 window.onkeydown=e=>{
- if($('drawer').open)return
+ if($('drawer').open||$('field').open)return
  if(keys[e.code]&&!e.repeat)press(e.code,keys[e.code])
  if(e.key==='='||e.key==='+')zoom(.5)
  if(e.key==='-')zoom(2)
@@ -797,13 +878,17 @@ function browse(k){
 function results(){
  const k=searchKind,q=$('query').value.toLowerCase().trim(),out=$('results')
  out.replaceChildren()
+ webRequest?.abort();$('online').replaceChildren()
+ $('wideSearch').hidden=k!==3||q.length<2
+ $('morePlaces').disabled=false
  const add=(name,text,fn)=>{
   const b=document.createElement('button'),s=document.createElement('small')
   b.textContent=name;s.textContent=text;b.append(s);b.onclick=()=>{$('drawer').close();fn()}
   out.append(b)
  }
  ;[...$('filters').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===k))
- $('query').placeholder=['Flight or airport','Name or vessel type','City or source','Place or latitude, longitude','Search harbors'][k]
+ $('query').placeholder=['Flight or airport','Name or vessel type','City or source','Country, town or coordinates','Search harbors'][k]
+ $('query').setAttribute('aria-label',k===3?'Search places':'Search reports')
  if(k===4){
   const ships=reports(feeds.rows[1])
   let count=0
@@ -821,11 +906,20 @@ function results(){
    if(++count===50)break
   }
  }else if(k===3){
-  const places=[['Helsinki harbor',PORT],['At the Stop · Atlanta',stop],['Chamelecón',[-88.031,15.439]],['London',[-.1348,51.5096]],['Tokyo',[139.767,35.681]],['Nairobi',[36.8219,-1.2921]]]
-  const parts=q.split(/[, ]+/)
-  if(parts.length===2&&parts.every(Boolean)&&Math.abs(+parts[0])<84&&Math.abs(+parts[1])<=180)add('Drive here',q,()=>dropHere([+parts[1],+parts[0]]))
-  if(roaming)add('Return to parked car',coord(roaming.p),()=>go(roaming))
-  for(const [name,p] of places)if(name.toLowerCase().includes(q))add(name,coord(p),()=>p===PORT?drivePort():dropHere(p))
+  const pin=coordinate(q)
+  if(pin)add('Explore coordinates',pin.name,()=>visit(pin))
+  const matches=index?(q?index.search(q,40):['Cuba','Honduras','Knoxville, Tennessee'].map(q=>index.search(q,1)[0]).filter(Boolean)):[]
+  if(!index){
+   if(indexFailed)add('Retry place index','Or search online below',startIndex)
+   else out.textContent='Opening the world index…'
+  }
+  const addPlace=o=>add(placeLabel(o,matches),[o.kind==='country'?'Country / territory':o.region,o.country===o.name?'':o.country,o.pop?o.pop.toLocaleString('en-US'):''].filter(Boolean).join(' · '),()=>visit(o))
+  const custom=[['At the Stop · Atlanta',()=>visit({p:stop,name:'At the Stop',range:350,kind:'landmark'})],['Helsinki harbor',drivePort]]
+  if(roaming&&!q)add('Return to parked car',coord(roaming.p),()=>go(roaming))
+  for(const o of matches)addPlace(o)
+  for(const [name,fn] of custom)if(name.toLowerCase().includes(q))add(name,'Atlas site',fn)
+  if(!q&&index)for(const o of closePlaces(index.places.filter(o=>o.kind==='city'),active.p,200000,5))addPlace(o)
+  if(!out.childElementCount)out.textContent='No local match. Try extended search.'
  }else{
   const near=active.p
   const rows=feeds.rows[k].filter(o=>fresh(o)&&[o.name,o.from,o.to,o.type,o.provider].join(' ').toLowerCase().includes(q))
@@ -848,7 +942,32 @@ function results(){
  if(!out.childElementCount)out.textContent=feeds.status[k]||'No matching reports'
 }
 $('harbors').onclick=()=>browse(4)
-$('list').onclick=()=>browse(active.k===1?1:0)
+$('list').onclick=()=>browse(active===planet?3:active.k===1?1:0)
+$('query').onkeydown=e=>{
+ if(e.key==='Enter'&&searchKind===3){
+  e.preventDefault()
+  const first=$('results').querySelector('button')
+  if(first)first.click()
+  else if(!$('wideSearch').hidden)$('morePlaces').click()
+ }
+}
+$('morePlaces').onclick=async()=>{
+ const node=$('online'),ctl=webRequest=new AbortController()
+ $('morePlaces').disabled=true
+ node.textContent='Checking GeoNames…'
+ try{
+  const rows=await widerSearch($('query').value,ctl.signal)
+  if(ctl.signal.aborted)return
+  node.textContent=rows.length?'Open-Meteo · GeoNames':'No further matches'
+  for(const o of rows){
+   const b=document.createElement('button')
+   b.textContent=[o.name,o.region,o.country].filter(Boolean).join(' · ')
+   b.onclick=()=>{$('drawer').close();visit(o)}
+   node.append(b)
+  }
+ }catch{if(!ctl.signal.aborted)node.textContent='Online search unavailable. Try again.'}
+ finally{if(!ctl.signal.aborted)$('morePlaces').disabled=false}
+}
 $('about').onclick=()=>browse(-1)
 $('close').onclick=()=>$('drawer').close()
 $('query').oninput=results
@@ -857,10 +976,16 @@ let nextUI=0,init=location.hash
 function frame(t){
  requestAnimationFrame(frame)
  if(document.hidden)return
+ if($('field').open||$('drawer').open){last=0;return}
  const dt=last?Math.min(.55,(t-last)/1000):1/60
  last=t;elapsed+=dt
  if(elapsed>=refreshAt)recommend()
  if(init){
+  if(init.startsWith('#map=')&&init.split(',').length!==4){
+   const [y,x,r]=init.slice(5).split(',').map(Number)
+   init=''
+   if(Math.abs(y)<84&&Math.abs(x)<=180&&r>0)visit({name:'Map pin',p:[x,y],kind:'point'},r)
+  }
   if(init==='#deck'&&feeds.rows[1].length){board(vehicle(feeds.rows[1].reduce((a,b)=>gap(a.p,planet.p)<gap(b.p,planet.p)?a:b)));init=''}
   if(init==='#cockpit'&&suggested){localPorts(position(suggested));board(vehicle(suggested));init=''}
   if(init==='#drive'&&suggested){dropHere(position(suggested));init=''}

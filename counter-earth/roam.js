@@ -1,11 +1,11 @@
 // Local roads and buildings in metres, x east and -z north. The caller
 // mounts root at the surface normal of d.frame.ll, not the requested fix.
 // Surface data is prepared before the flight camera starts its descent.
-import {district,decode,span,startPose,transfer,frameAt,inside,projectOn} from './district.js'
+import {restoreContext,district,decode,span,startPose,transfer,frameAt,inside,projectOn} from './district.js?v=walk3'
 import {findRoads} from './roadfinder.js'
 import {avenue} from './avenue.js?v=walk1'
 import {applyStreets} from './lanes.js'
-import {getStreets} from './street-source.js'
+import {getStreets} from './street-source.js?v=walk3'
 import {parkTrial} from './streets-walk.js'
 import {blocks} from './blocks.js'
 import {contact} from './motion.js'
@@ -207,7 +207,13 @@ export async function streets(ll,signal,detail=true){
 }
 async function landing(ll,signal,trial){
  const load=p=>streets(p,signal)
- let d=await load(ll)
+ let d
+ if(trial){
+  const data=await getStreets(ll,signal).catch(()=>null)
+  signal.throwIfAborted()
+  if(data?.context)d=applyStreets(restoreContext(frameAt(ll),data.context),data)
+ }
+ d??=await load(ll)
  let spawn=trial&&parkTrial(d,trial)||startPose(d)
  if(!spawn){
   const candidates=await findRoads(ll,signal)

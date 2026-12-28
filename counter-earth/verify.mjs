@@ -284,7 +284,7 @@ import {links as imageryLinks,checks as photoSites,closestCheck} from './compare
 import {trials as walkSites,parkTrial,beginWalk,walkStep,streetAt,dist as walkDist} from './streets-walk.js'
 import {section,applyStreets,metres} from './lanes.js'
 import {decodeStreets} from './street-source.js'
-import {decode as decodeFoot} from './district.js'
+import {decode as decodeFoot,restoreContext} from './district.js'
 import {plan as footPlan} from './footpath.js'
 {
  assert.equal(section({}).lanes,null)
@@ -297,7 +297,9 @@ import {plan as footPlan} from './footpath.js'
  assert.equal(road.median,2)
  for(const [i,site] of walkSites.entries()){
   const file=new URL('./streets-'+site.slug+'.json',import.meta.url)
-  const d=applyStreets(decodeFoot(frameAt(site.p),[]),decodeStreets(JSON.parse(readFileSync(file,'utf8'))))
+  const data=decodeStreets(JSON.parse(readFileSync(file,'utf8')))
+  const d=applyStreets(restoreContext(frameAt(site.p),data.context),data)
+  assert.ok(d.lots.length>100)
   const s=parkTrial(d,site),parked={...s},land={obstacles:[]}
   assert.ok(s)
   const a=beginWalk({s,yaw:s.yaw,trial:site,patch:{d,land}})
@@ -311,7 +313,9 @@ import {plan as footPlan} from './footpath.js'
    assert.ok(a.path.length>1)
    a.index=1;a.target=goal;a.autowalk=true;a.arrived=false
    for(let j=0;j<900&&!a.arrived;j++)walkStep(a,.1,()=>false,0)
-   assert.ok(a.arrived&&walkDist(a.s,goal)<.5)
+   assert.ok(a.arrived&&walkDist(a.s,a.path.at(-1))<1e-5)
+   if(goal===a.door||!goal.terminal)assert.ok(walkDist(a.s,goal)<.5)
+   else assert.ok(walkDist(a.s,goal)<10&&!d.blocked(a.s.x,a.s.z))
    assert.deepEqual(s,parked)
   }
   console.log(site.slug,'street section and round trip passed.')

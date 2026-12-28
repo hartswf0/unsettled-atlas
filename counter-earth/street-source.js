@@ -26,7 +26,7 @@ export function decodeStreets(json){
   for(let j=2;j<row.length;j+=2)points.push(point(row[j],row[j+1]))
   return {id:row[0],tags:tags[row[1]],points}
  })
- return centered({date,source,bbox,nodes,ways,url})
+ return centered({date,source,bbox,nodes,ways,url,context:json.context})
 }
 // Bounded street queries only. No display traffic goes to the OSM editing API.
 const cache=new Map()
@@ -70,7 +70,7 @@ export async function getStreets(ll,signal){
  if(sheet){
   const name=sheet[0]
   if(cache.has(name))return cache.get(name)
-  const url=new URL('./streets-'+name+'.json',import.meta.url)
+  const url=new URL('./streets-'+name+'.json?v=walk3',import.meta.url)
   return cacheResult(name,decodeStreets(await load(url,signal)))
  }
  for(const [key,data] of cache){

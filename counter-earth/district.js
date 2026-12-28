@@ -86,9 +86,25 @@ export function decode(frame,tiles){
    }
   }
  }
+ return districtGeometry(frame,lots,roads,names,water,green,walks,tileStops(frame,tiles))
+}
+// Bundled visits use the same metre frame and collision code as streamed
+// districts. Do not use a local ring at any other origin.
+export function restoreContext(frame,context){
+ if(!context||context.center.some((x,i)=>x!==frame.ll[i]))throw Error('Incorrect visit origin')
+ const polygons=rows=>rows.map(([seed,base,height,...coords])=>{
+  const ring=[]
+  for(let i=0;i<coords.length;i+=2)ring.push([coords[i]/100,coords[i+1]/100])
+  return {...shape(ring),base,seed,height}
+ })
+ const [roads,walks]=context.edges.map(rows=>rows.map(([seed,cls,width,one,bridge,x,z,dx,dz,len])=>
+  ({seed,cls,width,one,bridge,x,z,dx,dz,len})))
+ return districtGeometry(frame,polygons(context.lots),roads,[],polygons(context.water),polygons(context.green),walks,[])
+}
+function districtGeometry(frame,lots,roads,names,water,green,walks,stops){
  const solid=lots.filter(l=>l.base<2.5)
  return {frame,lots,roads,names,water,green,walks,
-  tileStops:tileStops(frame,tiles),
+  tileStops:stops,
   blocked(x,z){return solid.some(l=>inside(x,z,l))||water.some(l=>inside(x,z,l))&&!roads.some(r=>r.bridge&&projectOn(x,z,r).d<r.width*.6)}}
 }
 // Carry the metric car pose and the travelled path across a local origin

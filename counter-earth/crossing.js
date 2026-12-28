@@ -650,16 +650,16 @@ async function dropHere(p,trial){
  if(routeRequest){cancelRequest();hud();return}
  localPorts(p)
  const destination=targetPort
- const pin={...ground(p.slice(),'Drop point'),k:5}
+ const pin={...ground(p.slice(),trial?.name||'Drop point'),k:5,trial}
  // Capture the subpoint at the tap, even if the plane keeps moving.
  go(pin,360)
  const ctl=routeRequest=new AbortController()
- const signal=AbortSignal.any([ctl.signal,AbortSignal.timeout(43000)])
+ const signal=trial?ctl.signal:AbortSignal.any([ctl.signal,AbortSignal.timeout(43000)])
  hud()
  try{
   if(!trial)await Promise.race([feeds.watchPort(destination.p),new Promise(resolve=>setTimeout(resolve,2800))])
   signal.throwIfAborted()
-  const [{roads},nav]=await Promise.all([import('./roam.js?v=walk1'),trial?null:requestRoute(p,destination,reports(feeds.rows[1]),signal).catch(()=>null)])
+  const [{roads},nav]=await Promise.all([import('./roam.js?v=walk3'),trial?null:requestRoute(p,destination,reports(feeds.rows[1]),signal).catch(()=>null)])
   signal.throwIfAborted()
   const patch=await roads(T,p,signal,nav,trial)
   if(ctl.signal.aborted){patch.dispose();return}
@@ -919,9 +919,9 @@ function hud(){
  }else if(a.k===5){
   status='DROP POINT';info=coord(a.p)
   hint=a.problem||'Finding the nearest road'
-  primary='Retry drop';choice=()=>dropHere(a.p)
+  primary='Retry drop';choice=()=>dropHere(a.p,a.trial)
   other='Space';otherAction=space
-  if(targetPort&&a.problem){primary='Coast · '+targetPort.name;choice=()=>dropHere(targetPort.p)}
+  if(targetPort&&a.problem&&!a.trial){primary='Coast · '+targetPort.name;choice=()=>dropHere(targetPort.p)}
  }else if(a.k===6){
   const t=a.target,goal=a.path.at(-1)||t
   const tip=a.returning?'Car':terminal(t)?'Terminal':'Stop'
@@ -1020,7 +1020,7 @@ function hud(){
  if(routeRequest){
   primary='';other=road?'Cancel route':'Cancel drop'
   otherAction=()=>{cancelRequest();if(a.k===5)a.problem='Drop paused';hud()}
-  hint=road?'Checking the road route':(targetPort?'Roads below · ⚓ '+targetPort.name:'Finding a road')
+  hint=road?'Checking the road route':a.trial?'Approaching '+a.trial.name:(targetPort?'Roads below · ⚓ '+targetPort.name:'Finding a road')
  }
  if(performance.now()<until&&!leg)hint=notice
  label('name',n);label('status',status);label('metrics',info)

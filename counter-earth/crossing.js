@@ -1,10 +1,11 @@
+import {headingDegrees,links,compareLinks,checks,closestCheck} from './compare.js'
 import {gazetteer} from './gazetteer.js'
 import {survey,coordinate,placeLabel,scaleName,nearby as closePlaces} from './survey.js'
-import {openField,widerSearch} from './field.js'
+import {openField,widerSearch} from './field.js?v=compare1'
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'
 import {clamp,D,wrap,stop} from './earth.js'
 import {R,ease,mix,turn,transfer,gap,arc} from './course.js'
-import {surface} from './surface.js?v=field1'
+import {surface} from './surface.js?v=compare1'
 import {traffic,position,fresh,age,details,paths,colors,trail,cameraFrame} from './traffic.js?v=coast2'
 import {jet} from './jet.js'
 import {vessel} from './vessel.js'
@@ -146,6 +147,60 @@ function gather(){
  chart.update(p,range,cam.aspect)
  openField({place:point,r:range,atlas:index,chart,feeds,visit,via,here:dropHere})
 }
+let comparing=false,compareOnArrival=false,compareLabels=true
+const panel=$('comparison')
+function closeComparison(){
+ if(!comparing)return
+ comparing=false
+ document.body.classList.remove('comparing')
+ panel.hidden=true
+ hud()
+ $('compare').focus({preventScroll:true})
+}
+function example(site){
+ closeComparison()
+ compareOnArrival=true
+ visit({...site,kind:'point'},510)
+}
+function showComparison(){
+ if(leg||active!==planet&&active.k!==4)return
+ drive();brake()
+ const walking=active.k===4,point=active.p.slice()
+ const sample=range<1800&&closestCheck(point)
+ panel.classList.toggle('above',!walking&&sample?.slug==='san-pedro-sula')
+ const facing=walking?active.yaw+orbit:undefined
+ centerLook=false;desired=range
+ compareLabels=layer!==3
+ const urls=links(point,walking?Math.max(420,range):range,h,facing)
+ comparing=true;panel.hidden=false;document.body.classList.add('comparing')
+ label('pairCoord',coord(point)+(walking?' · '+headingDegrees(facing)+'°':''))
+ label('pairName',walking?$('name').textContent:sample?.name||selected?.name||'Map center')
+ label('pairNote',sample?.note||(walking?'Compare this modeled street with the nearest panorama. The requested direction follows your view.':'Check roofs and roads at the same center. Google may show another date or a nearby panorama.'))
+ label('pairStatus','Google opens separately · Coverage varies')
+ $('compareLinks').replaceChildren()
+ compareLinks($('compareLinks'),urls)
+ $('samples').hidden=walking
+ $('drivePair').hidden=walking||range>=85000
+ $('clearMap').hidden=walking
+ panel.scrollTop=0
+ $('exitPair').focus({preventScroll:true})
+ label('clearMap',compareLabels?'Hide labels':'Show labels')
+ draw()
+}
+$('clearMap').onclick=()=>{
+ compareLabels=!compareLabels
+ label('clearMap',compareLabels?'Hide labels':'Show labels')
+ draw()
+}
+for(const sample of checks){
+ const b=document.createElement('button')
+ b.textContent=sample.name
+ b.onclick=()=>example(sample)
+ $('samples').append(b)
+}
+$('drivePair').onclick=()=>dropHere(planet.p.slice())
+$('compare').onclick=showComparison
+$('exitPair').onclick=closeComparison
 $('places').onclick=()=>browse(3)
 $('layers').onclick=()=>{
  layer=(layer+1)%4
@@ -230,7 +285,7 @@ function brake(){
  if(active.k===4){active.cruise=false;active.s.speed=active.s.steer=active.s.accel=0}
  showPedals()
 }
-function driving(){return active.k===4&&!leg&&range<130&&!$('drawer').open}
+function driving(){return active.k===4&&!comparing&&!leg&&range<130&&!$('drawer').open}
 function drive(){
  const now=performance.now(),seconds=Math.min(2.4,(now-clock)/1000)
  clock=now
@@ -342,6 +397,7 @@ function view(a,r,look=0,angle=0){
  return view
 }
 function go(a,r=normal(a),board=false){
+ if(comparing)closeComparison()
  drive();brake();cancelRequest();closeImage()
  until=0;drift=0
  const from=oldFrame||view(active,range,orbit,tilt)
@@ -586,6 +642,7 @@ function draw(){
   if(r>950&&active!==planet)plate(projected(active.p,active.alt),active===car?'Helsinki harbor':active.name,'#ffce86')
   return
  }
+ if(comparing&&active.k===4)return
  if(driving()){
   if(active===car){
    if(car.gap>23||Math.abs(car.s.speed)>=1)plate(projected(pier,5),'⚓  '+length(car.gap),'#ffbe63')
@@ -605,6 +662,10 @@ function draw(){
  }
  if(active===planet){
   chart.update(planet.p,r,cam.aspect)
+  if(comparing){
+   if(compareLabels)mapLabels(r)
+   return
+  }
   if(layer===1||layer===3||r<260){
    if(layer!==3)mapLabels(r)
    return
@@ -652,6 +713,7 @@ function hud(){
  let a=active,n=a.name,status='UNSETTLED ATLAS',hint='',info='',primary='',other='',sourceLine='Esri · OpenFreeMap · © OpenStreetMap'
  $('places').hidden=!!leg||a!==planet
  $('layers').hidden=!!leg||a!==planet
+ $('compare').hidden=!!leg||!!routeRequest||a!==planet&&a.k!==4
  if(leg){
   n=leg.to===maxRange?'Counter Earth':active===car?'Market Square':n
   status='CAMERA · '+length(Math.max(1,cam.position.length()-R))
@@ -855,6 +917,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*.003,-.6,.6)))},{passive:false})
 const keys={ArrowUp:'go',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'back',KeyW:'go',KeyS:'back',KeyA:'left',KeyD:'right'}
 window.onkeydown=e=>{
+ if(comparing){if(e.key==='Escape')closeComparison();return}
  if($('drawer').open||$('field').open)return
  if(keys[e.code]&&!e.repeat)press(e.code,keys[e.code])
  if(e.key==='='||e.key==='+')zoom(.5)
@@ -866,6 +929,7 @@ window.addEventListener('resize',()=>{
  const full=desired>=maxRange*.99
  resize()
  if(full)desired=maxRange
+ if(comparing)showComparison()
 })
 function browse(k){
  brake();searchKind=k;$('query').value=''
@@ -981,6 +1045,11 @@ function frame(t){
  last=t;elapsed+=dt
  if(elapsed>=refreshAt)recommend()
  if(init){
+  if(init.startsWith('#compare=')){
+   const ref=checks.find(o=>o.slug===init.slice(9))
+   init=''
+   if(ref)example(ref)
+  }
   if(init.startsWith('#map=')&&init.split(',').length!==4){
    const [y,x,r]=init.slice(5).split(',').map(Number)
    init=''
@@ -1003,6 +1072,10 @@ function frame(t){
  camera(t,dt)
  renderer.render(scene,cam)
  if(t>=nextUI||leg){hud();nextUI=t+100}
+ if(!leg&&compareOnArrival){
+  compareOnArrival=false
+  if(active===planet)showComparison()
+ }
  draw()
 }
 document.addEventListener('pointerdown',()=>init='',{once:true,capture:true})

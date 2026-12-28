@@ -8,7 +8,7 @@
 <script>
 if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))location.replace('evidence.html'+location.hash)
 </script>
-<link rel="stylesheet" href="passage.css?v=field1">
+<link rel="stylesheet" href="passage.css?v=compare1">
 </head>
 <body>
 <main>
@@ -21,7 +21,7 @@ if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))loca
 <button id="about" aria-label="Data sources and evidence layers">i</button>
 </header>
 <button id="metrics" disabled></button>
-<div id="zoom"><button id="harbors" aria-label="Choose harbor" hidden>⚓</button><button id="plus" aria-label="Zoom closer">+</button><button id="minus" aria-label="Pull away">−</button><button id="layers" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 30 30"><path d="M3 10l12-6 12 6-12 6zM3 15l12 6 12-6M3 20l12 6 12-6"/></svg><span>All</span></button></div>
+<div id="zoom"><button id="harbors" aria-label="Choose harbor" hidden>⚓</button><button id="plus" aria-label="Zoom closer">+</button><button id="minus" aria-label="Pull away">−</button><button id="layers" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 30 30"><path d="M3 10l12-6 12 6-12 6zM3 15l12 6 12-6M3 20l12 6 12-6"/></svg><span>All</span></button><button id="compare" aria-label="Compare Google imagery" hidden><svg viewBox="0 0 28 28"><rect x="2" y="5" width="24" height="18" rx="3"/><path d="M14 2v24M3 19l6-7 5 6M19 10h2"/></svg>Compare</button></div>
 <div id="frame" hidden><button id="dismiss" aria-label="Close photo">×</button><div id="image"></div><small id="caption"></small></div>
 <section id="foot">
 <div id="hint" role="status"></div>
@@ -32,6 +32,13 @@ if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))loca
 </div>
 <div id="credit">Esri · OpenFreeMap · © OpenStreetMap</div>
 </section>
+<section id="comparison" aria-label="Image comparison" hidden>
+<div id="pairHead"><div><small id="pairCoord"></small><strong id="pairName">Compare</strong></div>
+<button id="clearMap">Hide labels</button><button id="exitPair" aria-label="Close comparison">×</button></div>
+<p id="pairNote"></p><div id="pairActions"><div class="compareLinks" id="compareLinks"></div><button id="drivePair">Drive here</button></div>
+<div id="samples"></div>
+<small id="pairStatus"></small></section>
+<small id="pairCredit">Esri · OpenFreeMap · © OpenStreetMap</small>
 <dialog id="field"><div class="row"><div><small id="fieldpoint"></small><h1 id="fieldtitle"></h1></div><button id="closefield" aria-label="Close data">×</button></div><div id="facts"></div><div id="download"><button id="save">Save GeoJSON</button></div></dialog>
 <dialog id="drawer"><div class="row"><h1>Counter Earth</h1><button id="close" aria-label="Close">×</button></div>
 <div id="directory">
@@ -40,6 +47,8 @@ if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))loca
 <div id="results"></div><div id="wideSearch" hidden><button id="morePlaces">Search more places online</button><div id="online"></div></div>
 </div>
 <div id="notes" hidden>
+<h2>Compare photographs</h2>
+<p>Compare holds your pin or stops the car. Google satellite opens centered on the same coordinates at an approximate scale. Street View looks for a nearby panorama and can show an older date or a different viewpoint. While driving, the link includes your bearing. Return to this tab to resume. Google imagery stays with Google. The atlas uses Esri aerial imagery and illustrates street details using OpenStreetMap geometry.</p>
 <h2>Read the map</h2>
 <p>Search a country, city or latitude and longitude. Tap a name to descend, pinch for streets and building outlines, or use the layers button to cycle through all marks, map labels, traffic and imagery. Gather data takes a snapshot centered on the crosshair. A country view includes its cities and national figures. The weather, air, map and nearby reports are samples around the pin.</p>
 <p>Names and population estimates adapted from <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), country centers from Natural Earth. Figures are from different years. Extended search uses GeoNames via Open-Meteo. OpenFreeMap uses © OpenStreetMap contributors, ODbL. Weather and CAMS air models via <a href="https://open-meteo.com/">Open-Meteo</a>. World Bank, USGS and Wikipedia data depend on coverage. Searches stay on the device until you request more online. Gathering sends the selected location to public data providers.</p>
@@ -59,7 +68,7 @@ if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))loca
 </div></dialog>
 </main>
 <script type="module">
-import('./crossing.js?v=field1').catch(error=>{
+import('./crossing.js?v=compare1').catch(error=>{
  console.error(error)
  document.getElementById('status').textContent='3D unavailable'
  document.getElementById('foot').innerHTML='<p>Check your connection and WebGL 2 support.</p><p><a href="./">Retry</a> · <a href="evidence.html">Open the field atlas</a></p>'

@@ -117,3 +117,41 @@ input{background:#010b12;padding:12px;border-radius:10px;margin:10px 0}
 #download{display:grid;grid-template-columns:1fr auto auto}
 #download button{padding:0 9px;font-size:14px}
 #rawdata{grid-column:1/-1;resize:none;font:12px var(--mono);background:#030b14;color:var(--ice);-webkit-user-select:text}
+#compare{padding:4px 2px;font:bold 10px Arial;color:var(--mark)}
+#compare svg{width:23px;margin:0 auto 2px}
+#comparison{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);width:min(510px,100vw - var(--edge)*2);padding:10px 12px;background:#061321f5;border:1px solid #ffffff45;border-radius:18px;box-shadow:0 10px 32px #00101cb0}
+#pairHead,#samples,.compareLinks,#pairActions{display:flex;align-items:center;gap:6px}
+#pairHead>div{flex:1;min-width:0}
+#pairName,#pairCoord{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#pairName{font:600 19px Arial}
+#pairCoord,#pairStatus{font:11px var(--mono);letter-spacing:0}
+#pairNote{margin:7px 0 10px;font-size:14px;line-height:1.32}
+#pairHead button,#samples button{font-size:13px;padding:0 8px;border-radius:11px}
+#pairHead #exitPair{font-size:25px}
+.compareLinks a,#facts .compareLinks a{display:grid;place-items:center;flex:1;text-decoration:none;border-radius:11px;color:#021827;background:var(--mark);font:bold 14px Arial;min-height:46px;text-align:center}
+.compareLinks a+a,#facts .compareLinks a+a{background:var(--ice)}
+#samples{margin:8px 0}
+#samples button{flex:1;padding:0 2px;line-height:1.1}
+#pairStatus{color:#c1d5dc;text-align:center;margin-top:7px}
+#pairCredit{display:none;position:absolute;left:var(--edge);top:var(--top);padding:4px 7px;letter-spacing:0;color:white;background:#02101ccc;border-radius:6px;pointer-events:none}
+.comparing #pairCredit{display:block}
+#compareLinks{flex:1}
+#drivePair{font-size:13px;border-radius:11px;padding:0 7px}
+#compareLinks a{font-size:13px}
+@media(max-width:380px){#compareLinks a{font-size:12px}#drivePair{max-width:60px}#pairStatus{white-space:normal}}
+@media(orientation:landscape) and (max-height:550px){#pairCredit{max-width:45vw;white-space:normal}}
+.comparing #earth,.comparing header,.comparing #metrics{pointer-events:none}
+.comparing header,.comparing #metrics,.comparing #foot,.comparing #zoom{display:none!important}
+.comparing #comparison{max-height:48dvh;overflow-y:auto}
+.comparing #labels{opacity:1}
+@media(orientation:landscape) and (max-height:550px){
+ #comparison{width:min(45vw,355px);left:auto;right:var(--edge);transform:none}
+ .comparing #comparison{max-height:92dvh}
+ #compare{position:absolute;top:51px;right:51px}
+ #pairCoord,#pairStatus{font-size:10px}
+}
+@media(max-width:370px){#pairNote{font-size:13px}#pairStatus{font-size:10px}.compareLinks a,#facts .compareLinks a{font-size:13px}}
+@media(orientation:portrait){
+ #comparison.above{top:var(--top);bottom:auto}
+ #comparison.above+#pairCredit{top:auto;bottom:var(--bottom)}
+}

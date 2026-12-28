@@ -257,3 +257,26 @@ import {geojson} from './field.js'
  assert.deepEqual(collection.features.at(-1).geometry.coordinates,[path])
  console.log('Place index, aliases, antimeridian search, and GeoJSON serialization passed.')
 }
+
+import {links as imageryLinks,checks as photoSites,closestCheck} from './compare.js'
+{
+ const expected=['35.960640,-83.920740','23.133020,-82.383040','15.505850,-88.025880']
+ for(const [i,site] of photoSites.entries()){
+  const urls=imageryLinks(site.p,510,814)
+  const map=new URL(urls.satellite).searchParams,pano=new URL(urls.street).searchParams
+  assert.equal(map.get('center'),expected[i])
+  assert.equal(map.get('zoom'),'18')
+  assert.equal(map.get('basemap'),'satellite')
+  assert.equal(pano.get('viewpoint'),expected[i])
+  assert.equal(pano.has('heading'),false)
+  assert.equal(closestCheck(site.p),site)
+  const data=geojson({place:site,comparison:urls})
+  assert.deepEqual(data.comparison,urls)
+ }
+ assert.equal(closestCheck([0,0]),undefined)
+ for(const [angle,heading] of [[-Math.PI/2,'270'],[-.001,'0'],[Math.PI*4.5,'90']]){
+  const urls=imageryLinks(photoSites[0].p,400,814,angle)
+  assert.equal(new URL(urls.street).searchParams.get('heading'),heading)
+ }
+ console.log('Comparison coordinates, view scale, bearings and export passed.')
+}

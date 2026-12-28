@@ -1,3 +1,4 @@
+import {links,compareLinks} from './compare.js'
 // The snapshot belongs to a single point and instant, even if the globe
 // moves or newer traffic arrives while the field sheet is open.
 import {clamp} from './earth.js'
@@ -54,14 +55,15 @@ export function geojson(doc){
  }
  for(const {path,...rest} of doc.lines||[])if(path.length>1)add('line',path,rest,'LineString')
  for(const {path,...rest} of doc.buildings||[])if(path.length>3)add('building',[path],rest,'Polygon')
- return {type:'FeatureCollection',features,url:doc.url,captured:doc.captured,radiusMeters:doc.radius,sources:doc.sources,requests:doc.requests,status:doc.status,mapSample:doc.mapSample}
+ return {type:'FeatureCollection',features,url:doc.url,comparison:doc.comparison,captured:doc.captured,radiusMeters:doc.radius,sources:doc.sources,requests:doc.requests,status:doc.status,mapSample:doc.mapSample}
 }
 export function openField({place,r,atlas,chart,feeds,visit,via,here}){
  const modal=$('field'),body=$('facts'),ctl=new AbortController()
  const p=place.p.slice(),[lon,lat]=p.map(n=>n.toFixed(5))
  const country=place.kind==='country',code=place.code
  const radius=Math.round(clamp(r*.47,1000,650000))
- const doc={place:{...place,p},radius,captured:new Date().toISOString(),sources,requests:{},status:{}}
+ const comparison=links(p,r,window.innerHeight)
+ const doc={comparison,place:{...place,p},radius,captured:new Date().toISOString(),sources,requests:{},status:{}}
  const url=new URL(location.href)
  url.hash='map='+lat+','+lon+','+Math.round(r)+(place.id?','+place.id:'')
  doc.url=url.href
@@ -97,6 +99,9 @@ export function openField({place,r,atlas,chart,feeds,visit,via,here}){
  closer.onclick=()=>{modal.close();if(r>1800)visit(place,Math.max(320,r*.12));else here(p)}
  const share=create(actions,'button','Copy map link')
  share.onclick=async()=>{try{await navigator.clipboard.writeText(url.href);share.textContent='Link copied'}catch{const i=create(top,'input');i.value=url.href;i.select()}}
+ const photos=section('Compare imagery')
+ compareLinks(create(photos,'div',null,'compareLinks'),comparison)
+ note(photos,'Google Maps opens separately. A panorama may be nearby or unavailable.')
  const tasks=[]
  function query(key,title,url,fn){
   const box=section(title)

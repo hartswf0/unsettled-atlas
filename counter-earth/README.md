@@ -2,6 +2,12 @@
 
 Open [the globe](./), [the stop](./#stop), [the aerial comparison](./#history), or [the road experiment](./#possible). All are static pages. Serve the repository root over HTTP and visit /counter-earth/. No build or API keys are needed. Run `node verify.mjs` with Node 24 for the deterministic checks.
 
+## Compare imagery
+
+Use **Compare** on the globe or while driving. The car stops. Street View requests the car's viewing direction at its coordinates, and Google satellite uses an approximate zoom based on latitude, camera distance and screen height. The links open separately and are included in Gather data and the GeoJSON export. Google chooses the available imagery and nearest panorama. Dates, coverage and viewpoint can differ. The atlas continues to render Esri imagery and modeled streets.
+
+Check [Knoxville](./#compare=knoxville), [Havana](./#compare=havana) and [San Pedro Sula](./#compare=san-pedro-sula). Toggle the outlines and compare landmarks. Drive here uses the nearest available road. Closing the card restores your layer selection.
+
 ## Search and gather
 
 Start with [Cuba](./#place=Cuba), [Honduras](./#place=Honduras) or [Knoxville](./#place=Knoxville%2C%20Tennessee). **Places** searches a local GeoNames index with 250 countries and territories and 35,195 populated places. The index includes extra towns for Cuba, Honduras and Tennessee. **Search more places online** submits a query to Open-Meteo geocoding. Coordinates use latitude, longitude. Tapping a name descends at that point. A pin follows the center when panning. The layers button cycles through all marks, map, traffic and imagery.

@@ -90,7 +90,7 @@ vec3 detail(vec3 base,vec2 delta,float range){
   if((edges&4)!=0)cut=min(cut,f.y);
   if((edges&8)!=0)cut=min(cut,1.-f.y);
   float weight=g.w*slot.g*smoothstep(0.,.10,cut);
-  weight*=1.-smoothstep(1.45,4.5,range*g.z/(R*tau*poles.x));
+  weight*=1.-smoothstep(3.0,5.6,range*g.z/(R*tau*poles.x));
   vec3 tile=texture(photos,vec3(f,floor(slot.r*255.+.5))).rgb;
   base=mix(base,tile,weight);
  }
@@ -228,7 +228,7 @@ export function surface(T,scene){
   for(let i=0;i<grid.length;i++){
    const z=5+2*i,n=2**z,p=u*n,q=v*n
    const x0=Math.floor(p)-1,y0=Math.floor(q)-1
-   const weight=Math.abs(lat)>85?0:clamp((level-z+1.1)/1.6,0,1)
+   const weight=Math.abs(lat)>85?0:clamp((level-z+1.55)/.95,0,1)
    const g=grid[i]
    // Only move the lookup window when updating its matching indices.
    if(scan){

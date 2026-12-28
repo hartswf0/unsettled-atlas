@@ -2,7 +2,26 @@
 
 Open [the globe](./), [the stop](./#stop), [the aerial comparison](./#history), or [the road experiment](./#possible). All are static pages. Serve the repository root over HTTP and visit /counter-earth/. No build or API keys are needed. Run `node verify.mjs` with Node 24 for the deterministic checks.
 
-## One journey
+## Orbit to the Baltic
+
+Tap **Follow** or a yellow aircraft, then **Enter cockpit**. Pinching closer also works. **Drop to harbor** follows the camera across the globe to a parked car on Helenankatu in Helsinki. Hold **GO** for about 16 seconds to drive to Linnanlaituri. The car brakes at the gate. The arrows and reverse take over steering and turn off the assisted approach. A restart appears if you steer away.
+
+At the pier, tap the labeled vessel or **Board**. A second vessel with reported speed may be offered alongside a stationary ferry. If there is no recent local ship report, the labeled local launch is a model. **Return to car** brings you back to the same parking spot. Pull away from a ride to see the available track. The upper-left globe pulls out to orbit. Drag to look around. Use the wheel, pinch, or plus and minus to adjust distance.
+
+All of these movements use one Three.js scene, one globe and one camera. The scene uses metres, with local east, up and south axes at each geographic anchor. The view travels along spherical arcs, with logarithmic changes of range. The ground shader combines Blue Marble and streamed Esri imagery at up to seven levels. The Helsinki approach is included in the initial site files. Its local map is derived from the OpenFreeMap vector tiles credited in quay-data.js. Buildings, markings, water, controls, cabins and vehicles are illustrations. The models represent classes of vehicles. This is not a navigation product.
+
+**Drop here** looks for roads under a flight while the view stays live. **Places** accepts latitude, longitude. These drives stream small districts and can stop at missing tiles, coastlines or obstructions. The guide to the pier starts in Helsinki, regardless of the aircraft's location. It does not compute a road route from arbitrary coordinates. Where an offshore vessel is offered, the camera travels to its reported or estimated position. Public observations can arrive late, be missing or contain errors. The simulator caps estimates at 45 seconds in the air and 90 at sea and labels their age. It does not invent a route through gaps.
+
+### Checks on the continuous journey
+
+- A 393 × 814 browser run followed FIN1NX, entered the cockpit, descended to Helsinki, drove 195 m and boarded SUOKKI. A separate landscape run descended below FIN7WB to Kehä III. Observed updates changed the reported speed and heading of KOKAR.
+- Independent review at 360 × 667 found the pier kiosk blocked the ship. After raising the camera and aiming it toward the berth, the reviewer confirmed the boat and car were visible, boarding worked and the return preserved the parking spot.
+- Node checks cover the approach and braking at five time steps, geographic camera endpoints, heading wrap, the date line and the remaining lateral distance in a direct harbor descent. The road test uses map geometry. The browser drive also includes the placed objects.
+- The hosted site requires WebGL 2 and network access. Image detail can arrive behind the camera movement. Real phone performance and uninterrupted traffic coverage are unverified.
+
+## Earlier field atlas
+
+[Open the four evidence layers](./evidence.html) for the historical imagery, memory and At the Stop tools. The controls and validation notes below describe that edition.
 
 The globe, cockpit, deck, street, cameras and At the Stop share the bottom travel controls. Fly and Sail choose a reporting flight or vessel if available. Near the initial globe the flight search favors Atlanta. Tap the vehicle name to select another. Cameras recalls the last public view. Tap it again to browse. The list icon always opens the full directory on the globe.
 

@@ -148,3 +148,42 @@ import {journey} from './journey.js'
  assert.equal(rides[1],ship)
  console.log('Ride identity, seat, interleaved reports, late flight history and replacement passed.')
 }
+
+import {gap,arc,transfer as fly,turn} from './course.js'
+import {harbor,gate,spawn,approach} from './quay.js'
+{
+ const d=harbor(),road=d.frame.geo([spawn.x,spawn.z]),berth=d.frame.geo(gate)
+ assert.ok(Math.abs(gap(road,berth)-197)<.25)
+ for(const hz of [1,10,24,60,120]){
+  const car={...spawn,speed:0,steer:0,accel:0,odo:0}
+  for(let i=0;i<18*hz;i++){
+   for(let t=1/hz;t>1e-9;t-=1/45){
+    const {turn,brake}=approach(car,{spawn,gate})
+    move(car,{throttle:brake?0:1,turn,brake},Math.min(1/45,t),d,[])
+   }
+  }
+  assert.ok(Math.hypot(car.x-gate[0],car.z-gate[1])<2.2)
+  assert.equal(car.speed,0)
+ }
+ const pose=(p,r,alt,yaw,pitch)=>({p,r,alt,yaw,pitch,x:0,z:0})
+ const globe=pose([15,43],24842000,0,0,1.56),plane=pose([24.8,60.33],92,3000,5.7,.36)
+ const car=pose(road,9.2,2.7,3.05,.295),ship=pose(d.frame.ll,54,2,.33,.36)
+ const pairs=[[globe,car],[globe,plane],[plane,car],[pose(berth,20,2.7,1.3,.42),ship],[ship,globe],[globe,pose([-165,-43],50,0,2,.36)]]
+ for(const [a,b] of pairs){
+  const span=gap(a.p,b.p)+Math.abs(a.alt-b.alt)
+  let last=a
+  for(let i=0;i<=600;i++){
+   const f=fly(a,b,i/600,span)
+   assert.ok(Object.values(f).flat().every(Number.isFinite))
+   if(a===globe&&b===car)assert.ok(gap(f.p,b.p)<f.r*.1)
+   assert.ok(f.r>0&&Math.abs(Math.log(f.r/last.r))<.12)
+   assert.ok(Math.abs(turn(f.yaw-last.yaw))<.02)
+   assert.ok(Math.abs(f.pitch-last.pitch)<.06)
+   last=f
+  }
+  assert.ok(gap(last.p,b.p)<1e-5&&Math.abs(last.r-b.r)<1e-5)
+  assert.ok(Math.abs(turn(last.yaw-b.yaw))<1e-7)
+ }
+ assert.ok(Math.abs(arc([179,25],[-179,25],.5)[0])>179.99)
+ console.log('Orbit, flight, road and ship camera paths, pier braking and heading continuity passed.')
+}

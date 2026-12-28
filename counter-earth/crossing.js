@@ -1,0 +1,715 @@
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'
+import {clamp,D,wrap,stop} from './earth.js'
+import {R,ease,mix,turn,transfer,gap,arc} from './course.js'
+import {surface} from './surface.js'
+import {traffic,position,fresh,age,details,paths,colors,trail,cameraFrame} from './traffic.js'
+import {jet} from './jet.js'
+import {vessel} from './vessel.js'
+import {rover} from './rover.js'
+import {quay,PORT,approach} from './quay.js'
+import {move} from './motion.js'
+import {nearest} from './district.js'
+
+const $=id=>document.getElementById(id), canvas=$('earth'),overlay=$('labels'),ctx=overlay.getContext('2d')
+const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
+const V=(...args)=>new T.Vector3(...args),Q=()=>new T.Quaternion()
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.045,1.6e8)
+const renderer=new T.WebGLRenderer({canvas,antialias:true,logarithmicDepthBuffer:true,powerPreference:'high-performance'})
+const surfaceAt=surface(T,scene)
+let w,h,maxRange
+const orbitScale=()=>R*(Math.sqrt(1+1/(.403*2*Math.tan(27*D)*Math.min(1,w/h))**2)-1)
+function resize(){
+ w=canvas.clientWidth;h=canvas.clientHeight
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(1200000/(w*h))))
+ renderer.setSize(w,h,false)
+ const k=Math.min(devicePixelRatio,2)
+ overlay.width=w*k;overlay.height=h*k;ctx.setTransform(k,0,0,k,0,0)
+ cam.aspect=w/h;cam.updateProjectionMatrix()
+ maxRange=orbitScale()
+}
+resize()
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+// Basis at longitude/latitude. The planet and every modeled corner share
+// this frame. Camera-relative matrices are multiplied in double precision.
+function unit([a,b]){
+ a*=D;b*=D
+ return V(Math.cos(a)*Math.cos(b),Math.sin(b),-Math.sin(a)*Math.cos(b))
+}
+function ll(v){return [Math.atan2(-v.z,v.x)/D,Math.atan2(v.y,Math.hypot(v.x,v.z))/D]}
+function basis(p){
+ const y=unit(p),x=V(-Math.sin(p[0]*D),0,-Math.cos(p[0]*D)),z=V().crossVectors(x,y)
+ return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))
+}
+function align(model,p,h=0){
+ model.position.copy(unit(p)).multiplyScalar(R+h);model.quaternion.copy(basis(p))
+}
+const sky=new T.HemisphereLight(0xfffbf0,0x9db8cf,1.85),sun=new T.DirectionalLight(0xffead1,2.22)
+scene.add(sky,sun)
+const port=quay(T)
+align(port.root,PORT);scene.add(port.root)
+const pier=port.d.frame.geo(port.gate)
+const ground=(p,name)=>({p,name,alt:0,yaw:0,k:3})
+const planet=ground([15,43],'Counter Earth')
+const feet=n=>Math.round(n*3.28084).toLocaleString('en-US')+' ft'
+const length=n=>n<1000?Math.round(n)+' m':(n/1000).toLocaleString('en-US',{maximumFractionDigits:n>100000?0:1})+' km'
+const coord=p=>p[1].toFixed(4)+'°, '+p[0].toFixed(4)+'°'
+const dir=o=>(o.k===1?(o.heading??o.course):o.course)??0
+const icons=paths.map(p=>new Path2D(p))
+let last=0,elapsed=0,notice='',until=0,attached,leg,choice,otherAction,routeRequest
+let range=maxRange,desired=range,orbit=0,tilt=0,first=false,drift=0,archive=null
+let active=planet,oldFrame,reveal=0,centerLook=false
+const vehicles=new Map(),pressed=new Map(),pulses=new Map()
+let searchKind=0,hits=[],suggested=null,ship=null,underway=null,nearby=null,refreshAt=0
+function say(text,time=3){notice=text;until=performance.now()+time*1000}
+function vehicle(o){
+ if(vehicles.has(o.id))return vehicles.get(o.id)
+ const small=o.k===1&&(o.type==='Boston ferry'||gap(o.p,PORT)<3000&&o.type==='Passenger')
+ const model=o.k?vessel(T,small?'Boston ferry':o.type):jet(T)
+ const base=new T.Group(),body=new T.Group()
+ base.add(body);body.add(model.root,model.interior);scene.add(base)
+ const a={id:o.id,k:o.k,name:o.name,o,p:position(o),alt:o.k?.2:Math.max(35,o.alt??3000),yaw:dir(o)*D,model,base,body,history:[o]}
+ vehicles.set(o.id,a)
+ if(!a.k)trail(o).then(path=>{a.history=[...path.filter(f=>f.at<a.history[0].at),...a.history].slice(-1200)}).catch(()=>{})
+ return a
+}
+function remove(a){
+ if(!a)return
+ vehicles.delete(a.id)
+ a.base.removeFromParent()
+ a.base.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})
+}
+const launch=vehicle({id:'quay',name:'Harbor launch',k:1,p:port.d.frame.geo(port.berth),type:'Boston ferry',heading:port.berth[2]/D,ms:0})
+launch.local=true
+function refreshTracks(k){
+ for(const a of vehicles.values()){
+  if(a.k!==k||a.local)continue
+  const o=feeds.rows[k].find(f=>f.id===a.id)
+  if(o&&o.at>a.o.at){
+   a.o=o;a.history.push(o)
+   if(a.history.length>1200)a.history.shift()
+   a.correcting=1.9
+  }
+ }
+ refreshAt=0
+ if($('drawer').open&&searchKind===k&&!$('directory').hidden)results()
+}
+const feeds=traffic(refreshTracks,()=>true)
+function recommend(){
+ let d=Infinity,pick
+ for(const o of feeds.rows[0]){
+  if(!fresh(o)||!(o.alt>400&&o.ms>40)||o.course==null)continue
+  const dist=gap(o.p,PORT)+(Date.now()-o.at>45000?150000:0)
+  if(dist<d){pick=o;d=dist}
+ }
+ suggested=pick
+ let closest=Infinity,next,moving=Infinity,local=450,alongside
+ underway=null
+ for(const o of feeds.rows[1]){
+  if(!fresh(o))continue
+  const p=position(o),d=gap(p,pier)
+  const dist=d+(o.type==='Passenger'?0:600)
+  if(o.ms>1.5&&o.course!=null&&d<moving){
+   moving=d;underway=o
+  }
+  if(roaming){
+   const distance=gap(p,roaming.p)
+   if(distance<local){local=distance;alongside=o}
+  }
+  if(dist<closest){next=o;closest=dist}
+ }
+ if(!ship||!fresh(ship.o)||next&&gap(ship.p,pier)>closest+500){
+  ship=next?vehicle(next):null
+ }
+ if(ship&&gap(ship.p,pier)>120000)ship=null
+ if(moving>400000)underway=null
+ nearby=alongside?vehicle(alongside):null
+ refreshAt=elapsed+2
+}
+function updateVehicle(a,dt){
+ const o=a.o
+ if(!a.local){
+  const p=position(o)
+  if(a.correcting>0){
+   const f=clamp(dt/a.correcting,0,1)
+   a.p=arc(a.p,p,f);a.alt=mix(a.alt,a.k?.2:Math.max(35,o.alt??3000),f)
+   a.correcting-=dt
+  }else a.p=p
+  a.yaw+=turn(dir(o)*D-a.yaw)*(1-Math.exp(-dt*1.8))
+ }
+ align(a.base,a.p,a.alt)
+ a.body.rotation.set(a.k?.004*Math.sin(elapsed*.82):0,-a.yaw,a.k?.009*Math.sin(elapsed*.61):clamp(-turn(dir(o)*D-a.yaw)*.38,-.22,.22),'YXZ')
+ a.model.update({speed:o.ms,course:dir(o),alt:o.alt,time:elapsed,dt})
+ a.model.interior.visible=false;a.model.root.visible=true
+ a.base.visible=true
+}
+const held=k=>[...pressed.values()].includes(k)||pulses.has(k)
+function wagon(patch){
+ const model=rover(T),root=model.root
+ const shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x141217,transparent:true,opacity:.43,depthWrite:false}))
+ shadow.rotation.x=-Math.PI/2;shadow.scale.set(1.34,2.48,1);shadow.position.y=.044
+ root.add(shadow);patch.root.add(root)
+ const a={patch,root,model,name:'Atlas',k:4,alt:2.7,s:{...patch.spawn,steer:0,speed:0,accel:0,odo:0},covered:0}
+ syncCar(a,0)
+ return a
+}
+function syncCar(a,dt){
+ const {root,s,patch}=a
+ a.p=patch.d.frame.geo([s.x,s.z]);a.yaw=s.yaw
+ root.rotation.y=-s.yaw;root.position.set(s.x,1.5,s.z)
+ a.model.update(s.odo,s.steer,s.speed,s.accel,dt,s.speed<0||!held('go'))
+ if(patch===port)a.gap=Math.hypot(s.x-port.gate[0],s.z-port.gate[1])
+}
+const car=wagon(port)
+let roaming=null,clock=performance.now()
+function brake(){
+ pressed.clear();pulses.clear();clock=performance.now()
+ if(active.k===4){active.s.speed=active.s.steer=active.s.accel=0}
+ showPedals()
+}
+function driving(){return active.k===4&&!leg&&range<130&&!$('drawer').open}
+function drive(){
+ const now=performance.now(),seconds=Math.min(2.4,(now-clock)/1000)
+ clock=now
+ if(!driving())return
+ const a=active,{patch,s}=a
+ patch.extend?.(s)
+ if(patch!==port)align(patch.root,patch.d.frame.ll)
+ for(let time=seconds;time>0;time-=1/45){
+  const dt=Math.min(time,1/45)
+  let turn=+held('right')-held('left')
+  const before=s.odo
+  if(turn||held('back'))a.manual=true
+  const steer=held('go')&&a===car&&!a.manual
+  const guidance=steer&&approach(s,port)
+  if(steer)turn=guidance.turn
+  const stop=guidance&&guidance.brake
+  move(s,{throttle:stop?0:+held('go')-held('back'),turn,brake:stop},dt,patch.d,patch.land.obstacles)
+  a.covered+=Math.abs(s.odo-before)
+  for(const [k,t] of pulses)if(t<=dt)pulses.delete(k);else pulses.set(k,t-dt)
+ }
+ syncCar(a,seconds)
+ if(a===car&&a.gap<10&&!a.manual&&s.speed<.1&&!a.arrived){
+  a.arrived=true;drift=1
+ }
+ if(drift&&!a.manual){
+  const [x,z]=port.d.frame.local(boardable().p)
+  const bearing=Math.atan2(x-s.x,s.z-z)
+  orbit+=turn(bearing-a.yaw-orbit)*(1-Math.exp(-1.8*seconds))
+ }
+ else if(Math.abs(s.speed)>1)orbit*=Math.exp(-3*seconds)
+ showPedals()
+}
+function showPedals(){
+ for(const b of document.querySelectorAll('[data-control]'))b.classList.toggle('on',held(b.dataset.control))
+}
+function press(id,key){drive();if(!driving())return;pressed.set(id,key);pulses.set(key,.22);showPedals()}
+function release(id){if(pressed.has(id)){drive();pressed.delete(id);showPedals()}}
+for(const b of document.querySelectorAll('[data-control]')){
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(e.pointerId,b.dataset.control)}
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>release(e.pointerId)
+ b.oncontextmenu=e=>e.preventDefault()
+ b.onclick=e=>{if(!e.detail){press('key',b.dataset.control);release('key')}}
+}
+window.addEventListener('blur',brake)
+document.addEventListener('visibilitychange',()=>{brake();last=0})
+// An eye has a geographic pivot, range, bearing and elevation. Every
+// movement, including a seat entrance, drives this same perspective camera.
+const ride=a=>a.k===0||a.k===1
+function normal(a){
+ if(a.k===4)return 9.2
+ if(!ride(a))return a===planet?maxRange:120
+ return a.model.radius*(a.k?2.56:2.9)*clamp(.78/cam.aspect,1,2.3)
+}
+function view(a,r,look=0,angle=0){
+ const span=normal(a),far=ease((r/span-1)/6)
+ const view={p:a.p,alt:a.alt,r,yaw:a.yaw+look,pitch:1.56,x:0,z:0}
+ if(a.k===4){
+  view.pitch=mix(.295,1.52,far)
+  const u=a===car?reveal*(1-far):0
+  // Look across the parked car to the actual berth. Rise above the ticket booth.
+  view.pitch+=u*.125
+  view.r*=1+1.32*u
+  view.z=-mix(1.8*Math.cos(a.yaw),5*Math.cos(view.yaw),u)
+  view.x=mix(1.8*Math.sin(a.yaw),5*Math.sin(view.yaw),u)
+ }else if(ride(a)){
+  const m=a.model
+  const enter=ease((.88-r/span)/.73),pass=ease((.6-r/span)/.55)
+  const [x,y,z]=m.seat
+  view.yaw=a.yaw+look+.64*(1-enter)*(1-far)
+  view.x=(x*Math.cos(a.yaw)-z*Math.sin(a.yaw))*enter
+  view.z=(z*Math.cos(a.yaw)+x*Math.sin(a.yaw))*enter
+  view.alt+=mix(a.k?m.radius*.14:0,y,enter)
+  const sight=(a.k?.27:.38)+(h<510?.074:0)
+  view.pitch=mix(mix(.36,1.52,far),sight,enter)+.58*(enter-pass)
+  // Lift over the cabin and then descend through the roof.
+  view.alt+=m.radius*(a.k?.38:.62)*Math.sin(Math.PI*pass)
+  view.r=Math.max(.003,r*(1-pass))
+  view.wide=ease((span*.6-view.r)/(.6*span))
+  if(r<span*.108){
+   m.interior.visible=true
+   if(!a.k)m.root.visible=false
+  }
+ }else if(a!==planet)view.pitch=mix(.63,1.52,ease((r-85)/450))
+ view.pitch=clamp(view.pitch+angle,-.12,1.568)
+ if(!ride(a)||r>span*.68)view.pitch=Math.max(view.pitch,.072)
+ return view
+}
+function go(a,r=normal(a),board=false){
+ drive();brake();cancelRequest();closeImage()
+ until=0;drift=0
+ const from=oldFrame||view(active,range,orbit,tilt)
+ const exit=ride(active)&&range<normal(active)*.82&&!leg?active:null
+ const span=gap(from.p,a.p)+Math.abs(from.alt-a.alt)
+ const peak=Math.max(r,from.r,span*.84)
+ const seconds=clamp(.9+.30*Math.log(peak/Math.max(1,from.r))+.31*Math.log(peak/r),1.45,8)
+ leg={from,span,seconds:seconds*(reduced?.37:1),to:r,start:performance.now(),exit,prev:active,oldRange:range,orbit,tilt,board}
+ active=a;tilt=orbit=0;first=false;desired=r;centerLook=false
+ surfaceAt.prime(a.p,a.alt)
+ if(a.k===2)openImage(a)
+ hud()
+}
+function zoom(k){
+ if(leg){
+  // Queue changes to the final range without rewriting the path under the eye.
+  if(ride(active)&&k<1){leg.board=true;leg.after=normal(active)}
+  else{leg.after=clamp((leg.after??leg.to)*k,lower(active),maxRange);leg.board=false}
+  return
+ }
+ if(active===planet&&k<1&&range<200&&!routeRequest){dropHere(active.p);return}
+ const n=normal(active)
+ if(ride(active)&&desired<.18*n&&k>1){desired=n;centerLook=true}
+ else{
+  desired=clamp(desired*k,lower(active),maxRange)
+  if(ride(active)&&desired<.55*n){desired=n*.05;centerLook=true}
+ }
+ if(desired>130&&active.k===4)brake()
+ if(active===planet&&desired===maxRange)tilt=0
+}
+function lower(a){return ride(a)?normal(a)*.05:a.k===4?5.6:65}
+function space(){
+ planet.p=(oldFrame?.p||active.p).slice();go(planet,maxRange)
+}
+function camera(t,dt){
+ let f
+ const parked=active===car&&car.gap<12&&!car.manual&&car.s.speed<.1
+ reveal+=((parked?1:0)-reveal)*(1-Math.exp(-2*dt))
+ if(leg){
+  const m=leg,ex=m.exit?(reduced?.35:1):0,clock=(t-m.start)/1000
+  if(clock<ex){
+   const u=ease(clock/ex)
+   f=view(m.exit,mix(m.oldRange,normal(m.exit),u),m.orbit*(1-u),m.tilt*(1-u))
+   m.from=f
+  }else{
+   if(m.exit)m.from=view(m.exit,normal(m.exit))
+   const u=clamp((clock-ex)/m.seconds,0,1)
+   f=transfer(m.from,view(active,m.to),u,m.span)
+   if(u>=1){
+    range=m.to;desired=m.board?.05*normal(active):(m.after??m.to)
+    leg=null
+   }
+  }
+ }else{
+  if(centerLook){
+   orbit*=Math.exp(-dt*6);tilt*=Math.exp(-dt*6)
+   if(Math.abs(orbit)+Math.abs(tilt)<.0001)centerLook=false
+  }
+  range=Math.exp(mix(Math.log(range),Math.log(desired),1-Math.exp(-dt*(reduced?16:5))))
+  if(Math.abs(range-desired)<.0001*range)range=desired
+  f=view(active,range,orbit,tilt)
+ }
+ first=ride(active)&&!leg&&range<.108*normal(active)
+ oldFrame=f
+ const q=basis(f.p)
+ cam.quaternion.copy(q).multiply(Q().setFromEuler(new T.Euler(-f.pitch,-f.yaw,0,'YXZ')))
+ cam.position.copy(unit(f.p)).multiplyScalar(R+f.alt)
+ cam.position.add(V(f.x,0,f.z).applyQuaternion(q)).add(V(0,0,f.r).applyQuaternion(cam.quaternion))
+ const height=cam.position.length()-R
+ if(height<1.75)cam.position.setLength(R+1.75)
+ cam.fov=54+14*(f.wide||0)
+ cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ const foot=ll(cam.position)
+ surfaceAt(cam,foot,Math.max(height,1.75),dt,active.k===1&&gap(active.p,PORT)>410?active:null)
+ sun.position.set(-.5,.52,-.7).applyQuaternion(q)
+ sky.position.copy(unit(f.p))
+ for(const a of vehicles.values())a.base.visible=a.base.position.distanceTo(cam.position)<65000
+ // A modeled tender must never block or be mistaken for the reported ferry.
+ if(ship&&fresh(ship.o)&&gap(ship.p,PORT)<175&&active!==launch&&leg?.prev!==launch)launch.base.visible=false
+ port.root.visible=port.root.position.distanceTo(cam.position)<11500
+ if(roaming)roaming.patch.root.visible=roaming.patch.root.position.distanceTo(cam.position)<11500
+}
+function drivePort(){
+ go(car)
+ if(car.arrived&&!car.manual)drift=1
+}
+function newRun(){
+ brake()
+ const s=car.s
+ Object.assign(s,port.spawn,{speed:0,steer:0,accel:0,odo:0,hit:''})
+ car.covered=0;car.manual=car.arrived=false;syncCar(car,0)
+ go(car)
+}
+function cancelRequest(){routeRequest?.abort();routeRequest=null}
+async function dropHere(p){
+ if(routeRequest){cancelRequest();hud();return}
+ if(gap(p,PORT)<610){drivePort();return}
+ const ctl=routeRequest=new AbortController()
+ hud()
+ try{
+  const {roads}=await import('./roam.js')
+  const patch=await roads(T,p,AbortSignal.any([ctl.signal,AbortSignal.timeout(35000)]))
+  if(ctl.signal.aborted){patch.dispose();return}
+  if(roaming&&active===roaming){
+   // Retain the departure district until we are clear.
+   archive=roaming
+  }else roaming?.patch.dispose()
+  scene.add(patch.root);align(patch.root,patch.d.frame.ll)
+  roaming=wagon(patch);routeRequest=null;refreshAt=0;go(roaming)
+  if(patch.distanceM>210)say('Nearest road found · '+length(patch.distanceM)+' from drop',6)
+ }catch(err){
+  if(!ctl.signal.aborted){
+   say(err.message.startsWith('No mapped')?'No mapped road nearby · Try the harbor':'Road data unavailable · Helsinki is ready',5)
+   routeRequest=null;hud()
+  }
+ }
+}
+function landFromFlight(){dropHere(active.p.slice())}
+function board(a){
+ if(!vehicles.has(a.id))a=vehicle(a.o)
+ if(active.k===4)a.parked=active
+ go(a,normal(a),true)
+}
+function returnToCar(a){
+ if(a.parked&&a.parked===roaming)go(roaming)
+ else drivePort()
+}
+function boardable(){return ship&&fresh(ship.o)?ship:launch}
+function via(o){if(o.k===2)go({...o,alt:12,yaw:0},165);else go(vehicle(o))}
+const media=$('image')
+let mediaSrc=null
+function closeImage(){
+ media.replaceChildren();$('frame').hidden=true
+ if(mediaSrc)URL.revokeObjectURL(mediaSrc);mediaSrc=null
+}
+async function openImage(a){
+ $('frame').hidden=false
+ label('caption',a.provider+' · requesting image')
+ try{
+  const file=await cameraFrame(a,!!a.video)
+  if(active!==a||$('frame').hidden){URL.revokeObjectURL(file.url);return}
+  const el=document.createElement(a.video?'video':'img')
+  if(a.video)el.muted=el.autoplay=el.playsInline=el.loop=true
+  el.src=mediaSrc=file.url;media.replaceChildren(el)
+  label('caption',a.provider+' · '+age(file.at)+(a.video?' · clip':''))
+ }catch{if(active===a)label('caption','Image unavailable')}
+}
+$('dismiss').onclick=closeImage
+function projected(p,alt=0){
+ const v=unit(p).multiplyScalar(R+alt)
+ if(v.dot(cam.position)<R*R)return
+ v.project(cam)
+ if(v.z>1||v.z< -1||Math.abs(v.x)>1.04||Math.abs(v.y)>1.04)return
+ return [(1+v.x)*w*.5,(1-v.y)*h*.5]
+}
+function plate(p,text,color,act){
+ if(!p)return
+ ctx.font='bold 13px Arial';ctx.textAlign='center'
+ const b=ctx.measureText(text).width/2+12,x=clamp(p[0],b+10,w-10-b),y=clamp(p[1]-29,141,h-126)
+ ctx.strokeStyle=color;ctx.lineWidth=1.4
+ ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(x,y);ctx.stroke()
+ ctx.beginPath();ctx.arc(...p,4,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()
+ ctx.beginPath();ctx.roundRect(x-b,y-15,b*2,30,9);ctx.fillStyle='#04121df0';ctx.fill();ctx.stroke()
+ ctx.fillStyle=color;ctx.fillText(text,x,y+4.5)
+ if(act)hits.push({x,y,b:b+2,act})
+}
+function draw(){
+ ctx.clearRect(0,0,w,h);hits=[]
+ const r=oldFrame.r
+ if(leg){
+  if(r>950&&active!==planet)plate(projected(active.p,active.alt),active===car?'Helsinki harbor':active.name,'#ffce86')
+  return
+ }
+ if(driving()){
+  if(active===car){
+   if(car.gap>23||Math.abs(car.s.speed)>=1)plate(projected(pier,5),'⚓  '+length(car.gap),'#ffbe63')
+   else{
+    const a=boardable()
+    plate(projected(a.p,6),a.name,'#83edff',()=>board(a))
+   }
+  }else if(nearby&&fresh(nearby.o)){
+   const v=nearby
+   plate(projected(v.p,6),v.name,'#83edff',()=>board(v))
+  }
+  return
+ }
+ if(r<260&&!leg)return
+ const cells=new Set()
+ for(const k of [1,2,0]){
+  const rows=feeds.rows[k]
+  for(const o of rows){
+   if(active.id===o.id||!fresh(o))continue
+   const p=projected(r<300000&&k<2?position(o):o.p,k?5:o.alt??0)
+   if(!p||p[1]<85||p[1]>h-100)continue
+   const [x,y]=p,u=Math.round(x/29),v=Math.round(y/29),key=u+v*1000
+   if(cells.has(key)||cells.has(key-1)||cells.has(key+1000)||cells.has(key-1000)||cells.has(key+1))continue
+   if(active!==planet&&Math.hypot(w/2-x,h/2-y)<43)continue
+   cells.add(key)
+   ctx.save();ctx.translate(x,y)
+   if(k!==2)ctx.rotate(dir(o)*D-oldFrame.yaw)
+   ctx.scale(.83,.83);ctx.lineWidth=3;ctx.lineJoin='round'
+   ctx.fillStyle=colors[k];ctx.strokeStyle='#061324'
+   ctx.stroke(icons[k]);ctx.fill(icons[k],'evenodd');ctx.restore()
+   hits.push({x,y,b:19,act:()=>via(o)})
+  }
+ }
+ if(ride(active)){
+  const a=active
+  ctx.beginPath();let prev
+  for(const f of a.history){
+   const p=projected(f.p,a.alt)
+   if(p)ctx[prev&&f.at-prev.at<360000?'lineTo':'moveTo'](...p)
+   prev=p?f:null
+  }
+  ctx.strokeStyle=colors[a.k];ctx.lineWidth=2;ctx.stroke()
+  plate(projected(a.p,a.alt),a.name,colors[a.k],()=>go(a))
+ }else if(active===planet){
+  const p=projected(PORT,4)
+  if(p)plate(p,'HELSINKI  ↘','#ffbc71',drivePort)
+ }
+}
+function hud(){
+ let a=active,n=a.name,status='UNSETTLED ATLAS',hint='',info='',primary='',other='',sourceLine='Esri · OpenFreeMap · © OpenStreetMap'
+ if(leg){
+  n=leg.to===maxRange?'Counter Earth':active===car?'Market Square':n
+  status='CAMERA · '+length(Math.max(1,cam.position.length()-R))
+  hint=leg.to===maxRange?'Pulling back':active===car?'Helenankatu  →  Helsinki harbor':a.k===4?'Descending to the road':a.k===0?'Approaching flight':a.k===1?'Approaching ship':'Approaching '+n
+ }else if(a===planet){
+  info=feeds.rows.map((g,i)=>(g.length?g.length.toLocaleString('en-US'):feeds.status[i]||'…')+' '+['planes','ships','cameras'][i]).join(' · ')
+  if(range<90000){
+   n='Earth · '+length(range);info=coord(a.p)
+   primary='Drive here';choice=()=>dropHere(a.p.slice())
+   other='Harbor';otherAction=drivePort;hint='Drag to move · Pinch to approach'
+  }else{
+   primary=suggested?'Follow '+suggested.name:'Find a flight'
+   choice=()=>suggested?via(suggested):browse(0)
+   other='Harbor road';otherAction=drivePort
+   hint='Tap a plane or ship · Pinch to zoom'
+  }
+  sourceLine='Blue Marble · planedata.io · OpenSky · Fintraffic · MBTA'
+ }else if(ride(a)){
+  const o=a.o,sec=(Date.now()-o.at)/1000
+  const phase=!fresh(o)?'STALE':sec>(a.k?90:45)?'LAST REPORT':position(o)!==o.p?'ESTIMATE':a.k?'AIS REPORT':'FLIGHT FIX'
+  status=a.local?'MODELED · HELSINKI':phase+' · '+age(o.at)
+  info=[o.ms!=null?Math.round(o.ms/.514444)+' kt':'',!a.k&&o.alt!=null?feet(o.alt):'',Math.round(dir(o))+'°'].filter(Boolean).join(' · ')
+  if(!a.k&&o.from&&o.to)info+='\n'+o.from+'  →  '+o.to
+  if(range>normal(a)*3){
+   primary='Approach '+n;choice=()=>go(a);other='Space';otherAction=space
+   hint=length(range)+' from '+a.name
+  }else{
+   primary=first?'Pull outside':a.k?'Step on deck':'Enter cockpit'
+   choice=()=>{desired=normal(a)*(first?1:.05);centerLook=true}
+   if(a.k){
+    other='Return to car';otherAction=()=>returnToCar(a)
+    hint=a.local?'Illustrative launch at Market Square':length(gap(a.parked===roaming&&roaming?roaming.p:pier,a.p))+(a.parked===roaming&&roaming?' from car':' from Helsinki pier')+' · '+o.type
+   }else{
+    other='Drop to harbor';otherAction=drivePort
+    hint=length(gap(a.p,pier))+' to Helsinki · Tap altitude to drop below'
+   }
+  }
+  sourceLine=a.local?'Modeled harbor · Esri · © OpenStreetMap':(a.k?(o.id.startsWith('mb-')?'MBTA':'Fintraffic · CC BY 4.0'):'planedata.io · OpenSky')+' · 3D model · Esri'
+ }else if(a.k===2){
+  status='PUBLIC CAMERA';info=coord(a.p);primary='Drive here';choice=()=>dropHere(a.p)
+  other='Harbor';otherAction=drivePort
+ }else{
+  const {s,patch}=a
+  n=nearest(s.x,s.z,patch.d.names)?.r.name||'Atlas car'
+  status=a===car?'HELSINKI · MARKET SQUARE':'FIELD DRIVE'
+  info=length(a.covered)+' driven'
+  if(!driving()){
+   primary='Return to car';choice=()=>go(a)
+   other='Space';otherAction=space
+  }else if(a===car){
+   if(a.gap<23&&Math.abs(s.speed)<1){
+    const v=boardable()
+    primary=v.local?'Board launch':'Board '+v.name;choice=()=>board(v)
+    const showLaunch=!v.local&&gap(v.p,PORT)>=175
+    other=showLaunch?'Local launch':'Ships';otherAction=showLaunch?()=>board(launch):()=>browse(1)
+    if(underway&&underway.id!==v.id&&fresh(underway)&&!(v.o.ms>1.5)){
+     const moving=underway
+     const recent=Date.now()-moving.at<90000
+     other=moving.name+'\n'+(recent?'~':'Last ')+Math.round(moving.ms/.514444)+' kt · '+length(gap(position(moving),a.p))
+     otherAction=()=>board(vehicle(moving))
+    }
+    hint=v.local?'Illustrative launch · No nearby AIS report':length(gap(a.p,v.p))+' to '+v.name+' · AIS '+age(v.o.at)
+   }else{
+    info+='  ·  '+length(a.gap)+' to pier'
+    hint=s.hit?'Blocked · Reverse and steer':a.manual?'Steer toward the yellow pier marker':'Hold GO to the pier · Arrows take over'
+    if(a.manual){other='Restart approach';otherAction=newRun}
+   }
+  }else{
+   hint=s.hit?'Reverse or steer clear':'Hold GO · Steer with arrows'
+   primary='Helsinki harbor';choice=drivePort
+   other='Ships';otherAction=()=>browse(1)
+   if(nearby&&fresh(nearby.o)){
+    const v=nearby
+    primary='Board '+v.name;choice=()=>board(v)
+    hint=length(gap(v.p,a.p))+' to '+v.name+' · '+age(v.o.at)
+   }
+  }
+  label('speed',Math.round(Math.abs(s.speed)*3.6)+'')
+ }
+ if(routeRequest){other='Cancel drop';otherAction=cancelRequest;hint='Finding a road near your drop point'}
+ if(performance.now()<until)hint=notice
+ label('name',n);label('status',status);label('metrics',info)
+ label('hint',hint);label('credit',sourceLine)
+ $('metrics').disabled=!!leg||active.k!==0
+ $('metrics').classList.toggle('drop',!leg&&active.k===0)
+ $('primary').hidden=!primary;$('other').hidden=!other
+ $('actions').hidden=!primary&&!other
+ label('primary',primary);label('other',other)
+ $('pedals').hidden=!driving()
+}
+for(const [id,resolve] of [['primary',()=>choice],['other',()=>otherAction]]){
+ const button=$(id)
+ let down
+ button.onpointerdown=()=>{down=resolve()}
+ button.onpointercancel=()=>{down=null}
+ button.onclick=e=>{
+  const act=e.detail&&down?down:resolve()
+  down=null;act?.()
+ }
+}
+$('metrics').onclick=()=>{if(active.k===0&&!leg)landFromFlight()}
+$('home').onclick=space
+$('plus').onclick=()=>zoom(.39)
+$('minus').onclick=()=>zoom(2.6)
+const taps=new Map()
+let start=null
+function spread(){
+ const [a,b]=[...taps.values()]
+ return b?Math.max(5,Math.hypot(a.x-b.x,a.y-b.y)):0
+}
+function tap(x,y){
+ const hit=hits.slice().reverse().find(p=>Math.abs(p.x-x)<=p.b&&Math.abs(p.y-y)<21)
+ if(hit){hit.act();return}
+ if(leg)return
+ if(active===planet){
+  const ray=new T.Raycaster()
+  ray.setFromCamera({x:x/w*2-1,y:1-y/h*2},cam)
+  const v=ray.ray.intersectSphere(new T.Sphere(V(),R),V())
+  if(v){
+   const p=ll(v)
+   if(Math.abs(p[1])<84){planet.p=p;go(planet,Math.max(95,range*.24))}
+  }
+ }else if(ride(active)){
+  if(range>normal(active)*3)go(active)
+  else{desired=normal(active)*(first?1:.05);centerLook=true}
+ }
+}
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);taps.set(e.pointerId,e)
+ start=taps.size===1?e:null
+}
+canvas.onpointermove=e=>{
+ if(!taps.has(e.pointerId))return
+ const prev=taps.get(e.pointerId),d=spread(),dx=e.x-prev.x,dy=e.y-prev.y
+ taps.set(e.pointerId,e)
+ if(d){zoom(d/spread());return}
+ if(start&&Math.hypot(e.x-start.x,e.y-start.y)<4)return
+ start=null
+ if(leg)return
+ if(active===planet){
+  const k=range/R/h/D
+  planet.p=[wrap(planet.p[0]-dx*k/Math.max(.12,Math.cos(planet.p[1]*D))),clamp(planet.p[1]+dy*k,-83.9,83.9)]
+ }else{
+  drift=0;centerLook=false
+  orbit=first?clamp(orbit-dx*.006,-1.26,1.26):turn(orbit-dx*.009)
+  tilt=clamp(tilt+(first?-1:1)*dy*.005,-.5,1.04)
+ }
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+ if(!taps.delete(e.pointerId))return
+ if(start&&e.type==='pointerup')tap(e.x,e.y)
+ start=null
+}
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*.003,-.6,.6)))},{passive:false})
+const keys={ArrowUp:'go',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'back',KeyW:'go',KeyS:'back',KeyA:'left',KeyD:'right'}
+window.onkeydown=e=>{
+ if($('drawer').open)return
+ if(keys[e.code]&&!e.repeat)press(e.code,keys[e.code])
+ if(e.key==='='||e.key==='+')zoom(.5)
+ if(e.key==='-')zoom(2)
+ if(e.key==='Escape')space()
+}
+window.onkeyup=e=>release(e.code)
+window.addEventListener('resize',()=>{
+ const full=desired>=maxRange*.99
+ resize()
+ if(full)desired=maxRange
+})
+function browse(k){
+ brake();searchKind=k;$('query').value=''
+ $('notes').hidden=k>=0;$('directory').hidden=k<0
+ if(k>=0)results()
+ if(!$('drawer').open)$('drawer').showModal()
+ $('drawer').scrollTop=0
+}
+function results(){
+ const k=searchKind,q=$('query').value.toLowerCase().trim(),out=$('results')
+ out.replaceChildren()
+ const add=(name,text,fn)=>{
+  const b=document.createElement('button'),s=document.createElement('small')
+  b.textContent=name;s.textContent=text;b.append(s);b.onclick=()=>{$('drawer').close();fn()}
+  out.append(b)
+ }
+ ;[...$('filters').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===k))
+ $('query').placeholder=['Flight or airport','Name or vessel type','City or source','Place or latitude, longitude'][k]
+ if(k===3){
+  const places=[['Helsinki harbor',PORT],['At the Stop · Atlanta',stop],['Chamelecón',[-88.031,15.439]],['London',[-.1348,51.5096]],['Tokyo',[139.767,35.681]],['Nairobi',[36.8219,-1.2921]]]
+  const parts=q.split(/[, ]+/)
+  if(parts.length===2&&parts.every(Boolean)&&Math.abs(+parts[0])<84&&Math.abs(+parts[1])<=180)add('Drive here',q,()=>dropHere([+parts[1],+parts[0]]))
+  if(roaming)add('Return to parked car',coord(roaming.p),()=>go(roaming))
+  for(const [name,p] of places)if(name.toLowerCase().includes(q))add(name,coord(p),()=>p===PORT?drivePort():dropHere(p))
+ }else{
+  const near=range>1e6?PORT:active.p
+  const rows=feeds.rows[k].filter(o=>fresh(o)&&[o.name,o.from,o.to,o.type,o.provider].join(' ').toLowerCase().includes(q))
+  const sorted=rows.map(o=>[gap(o.p,near),o]).sort((a,b)=>a[0]-b[0])
+  for(const [d,o] of sorted.slice(0,60)){
+   add(o.name+(o.from&&o.to?' · '+o.from+' → '+o.to:''),length(d)+' · '+details(o),()=>via(o))
+  }
+ }
+ if(!out.childElementCount)out.textContent=feeds.status[k]||'No matching reports'
+}
+$('list').onclick=()=>browse(active.k===1?1:0)
+$('about').onclick=()=>browse(-1)
+$('close').onclick=()=>$('drawer').close()
+$('query').oninput=results
+;[...$('filters').children].forEach((b,i)=>b.onclick=()=>browse(i))
+let nextUI=0,init=location.hash
+function frame(t){
+ requestAnimationFrame(frame)
+ if(document.hidden)return
+ const dt=last?Math.min(.55,(t-last)/1000):1/60
+ last=t;elapsed+=dt
+ if(elapsed>=refreshAt)recommend()
+ if(init){
+  if(init==='#deck'&&ship){board(ship);init=''}
+  if(init==='#cockpit'&&suggested){board(vehicle(suggested));init=''}
+  if(init==='#drive'){drivePort();init=''}
+  if(/^#drive=/.test(init)){const [lat,lon]=init.slice(7).split(',').map(Number);if(Math.abs(lat)<84&&Math.abs(lon)<=180)dropHere([lon,lat]);init=''}
+  if(init==='#land'){browse(3);init=''}
+ }
+ drive()
+ port.update(elapsed);roaming?.patch.update(elapsed)
+ for(const a of vehicles.values()){
+  if(a!==ship&&a!==nearby&&a!==launch&&a!==active&&a!==leg?.prev&&a!==attached)remove(a)
+  else updateVehicle(a,dt)
+ }
+ if(ride(active))attached=active
+ if(archive&&!leg){archive.patch.dispose();archive=null}
+ camera(t,dt)
+ renderer.render(scene,cam)
+ if(t>=nextUI||leg){hud();nextUI=t+100}
+ draw()
+}
+document.addEventListener('pointerdown',()=>init='',{once:true,capture:true})
+requestAnimationFrame(frame)

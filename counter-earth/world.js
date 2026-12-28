@@ -1,3 +1,4 @@
+import {journey} from './journey.js'
 import {traffic,trail,position,fresh,colors,names,age,details,paths,cameraFrame} from './traffic.js'
 import {makeCity,prepare} from './city.js'
 import {D,T,clamp,wrap,my,ilat,mx,mercLon,geom,project,unproject,solar,sunlight,renderer,stop} from './earth.js'
@@ -286,11 +287,14 @@ function close(){$('sheet').close()}
 function openStudy(){
  const iframe=$('study').querySelector('iframe');
  if(!iframe.hasAttribute('src'))iframe.src='stop/';
- $('study').showModal();
+ $('study').showModal();paintDock('study',$('study'));
  if(layer===3)iframe.contentWindow?.postMessage({branch,dest},location.origin)
 }
 $('study').querySelector('iframe').onload=()=>{if(layer===3)$('study').querySelector('iframe').contentWindow.postMessage({branch,dest},location.origin)};
-$('back').onclick=()=>$('study').close();
+function leaveStudy(){
+ $('study').close();paintDock('globe');live.resume();update()
+}
+$('study').oncancel=e=>{e.preventDefault();leaveStudy()}
 $('close').onclick=close;
 function selectGroup(labels,current,choose){
  const group=el('div',null,'equal');
@@ -319,7 +323,7 @@ function panel(){
   }else if(near){
    kind='NWS · KPDK · 14 km away';reading=statusWeather()
   }else{
-   kind='Tap a symbol to follow';
+   kind='Tap a symbol or choose a ride';
    reading=city?'Drag to explore. Hold Forward to move.':live.rows.map((r,i)=>(r.length?r.length.toLocaleString('en-US'):live.status[i]==='Feed unavailable'?'Offline':live.status[i]==='No recent fixes'?'0':'…')+' '+['planes','ships','cams'][i]).join(' · ')
   }
  }else if(layer===1){
@@ -344,13 +348,12 @@ function panel(){
   for(const [i,b] of all('[data-layer]').entries())b.setAttribute('aria-pressed',layer===i);
   lastUI=key
  }
- $('motor').hidden=layer!==0||!!flight||!!pending
- $('motor').textContent=target?.k===1&&locked?'Drive ashore':cam.z<6&&!target&&!landing?'Drive Atlanta':'Drive here'
- $('traffic').hidden=layer!==0
- controls.forEach((b,i)=>b.setAttribute('aria-pressed',target?.k===i))
+ $('motor').hidden=layer!==0||!!flight||!!pending||cam.z<6&&!target&&!landing
+ $('motor').textContent=target?.k===1&&locked?'Drive ashore':'Drive here'
+ if(!journeyModal())paintDock(target?.k===2?'cams':'globe')
  $('dim').textContent=city?'2D':pending?'…':'3D'
  $('dim').setAttribute('aria-label',city?'Return to flat map':pending?'Cancel 3D':'Enter 3D')
- $('fly').textContent=reel?'Stop replay':flight?'Stop flight':target?(!locked?'Resume follow':target.k===0?'Ride plane · Cockpit':target.k===1?'Ride ship · Deck':city?'Back to map':'Explore in 3D'):near?'Enter At the Stop':city?'Back to map':'Fly to At the Stop';
+ $('fly').textContent=reel?'Stop replay':flight?'Stop flight':target?(!locked?'Resume follow':target.k===0?'Ride plane · Cockpit':target.k===1?'Ride ship · Deck':city?'Back to map':'Explore in 3D'):near?'Enter At the Stop':city?'Back to map':'Visit At the Stop · Atlanta';
  $('archive').querySelector('span').textContent=compare?'Compare':edition?editions[edition].name+' ed.':'Imagery';
  $('archive').setAttribute('aria-pressed',!!edition);
  if(!$('editions').hidden)dates()
@@ -414,10 +417,11 @@ function search(){
  function results(){
   const val=input.value.toLowerCase().trim().replace(/^(land|visit|go to) /,'');
   const options=places.filter(p=>p[0].toLowerCase().includes(val));
-  if(!val)list.append(btn('Choose a road on the globe',()=>{close();leaveCity();clearTarget();if(layer!==0)setView(0);landing=true;selected=null;orbit()},'go'));
+
   const pair=val.split(/[, ]+/).map(Number);
   if(pair.length===2&&Math.abs(pair[0])<=84&&Math.abs(pair[1])<=180)options.unshift(['Coordinates',[pair[1],pair[0]],16]);
   list.replaceChildren();
+  if(!val)list.append(btn('Choose a road on the globe',pickRoad,'go'));
   if(!options.length)list.append(el('p','Try Atlanta, Cairo, or a latitude and longitude between 84° S and 84° N.'));
   for(const [name,p,z] of options){
    const b=btn(name,()=>{close();leaveCity();clearTarget();selected=null;if(layer===3)setView(0);fly(p,z)},'item');b.append(el('span',fmt(p),'meta'));list.append(b)
@@ -429,10 +433,11 @@ function search(){
 function info(){
  const copy=el('div');copy.innerHTML=`
  <p>What can a satellite tell you about the person who stopped here?</p>
+ <h3>One journey</h3><p>Fly and Sail board a reporting vehicle. Tap its name to change rides. Colored dots mark a plane, ship, car or camera you can return to in this tab. Tap Cameras again to change stations. Drive returns to the parked car or starts a drive at your current view. The first drive from orbit starts near the Atlanta stop. Use Drive here, Drive below or Drive ashore for a new start. Globe pulls back to orbit. Map keeps you close.</p>
  <h3>Move through the world</h3><p>Drag the globe, pinch to zoom or tap a glowing point. Use the search lens for coordinates. Tap the globe icon to return to orbit with the selected track.</p>
- <h3>Follow and descend</h3><p>Tap a yellow aircraft, blue vessel or pink camera. Busy areas show a selection. Search all the reports from the three buttons. Drag to pause following. Zoom out to see the trail. A solid line joins reported fixes. A dashed extension estimates motion at the last speed and course for up to 45 seconds in air or 90 seconds on water. After that, the estimate holds. Clear drops the selection.</p>
+ <h3>Follow and descend</h3><p>Tap a yellow aircraft, blue vessel or pink camera. Map shows the area around your ride. Busy areas show a selection. Use the list icon beside search for all the reports. Drag to pause following. Zoom out to see the trail. A solid line joins reported fixes. A dashed extension estimates motion at the last speed and course for up to 45 seconds in air or 90 seconds on water. After that, the estimate holds. Clear drops the selection.</p>
  <h3>Ride a live track</h3>
- <p>Tap Ride or tap the selected symbol again. Drag to orbit. Pinch in or tap Cockpit or On deck. Route shows received positions. Tap a place on that route map to drive there. Drive below or Drive ashore uses the position at the time you tap. If no road is under you, choose a nearby road or choose on the globe. Use the search lens for coordinates.</p>
+ <p>Tap a plane or ship to board. Drag to orbit. Pinch in or tap Enter cockpit or Go on deck. Route shows received positions. Tap a place on that route map to drive there. Drive below or Drive ashore uses the position at the time you tap. If no road is under you, choose a nearby road or choose on the globe. Use the search lens for coordinates.</p>
  <p>These are modeled views, with illustrative vehicles, lighting and sea conditions. The live feed supplies the position and available instruments. Flight histories come from the provider. Ship tracks accumulate while you watch. A report gap over six minutes breaks the line. Use the map’s 3D button for the terrain or sea chart.</p>
  <p>Choose Drive to take a survey car onto the nearest mapped road. Hold GO, steer with the arrows and hold REV to brake and reverse. On the Atlanta approach the car brakes once near the study. Release and press GO again to pass it. Drag to look around. Map returns to the parked coordinates. The model uses a flat neighborhood, simplified buildings, inferred heights, and illustrative planting and markings. Tap Note to leave a memory where you park. Tap 3D to tip into the terrain. From the initial globe it opens Atlanta. Drag, pinch and turn, or hold the arrows and Forward. Street lowers the viewpoint. Models mark ground tracks. Vehicle sizes, shapes and colors are illustrative. Close views flatten terrain and cut away buildings around the viewpoint. Buildings are modeled from map footprints and estimated heights. Current aerial imagery is used in 3D.</p>
  <h3>Traffic sources</h3><p>Airline callsigns from <a href="https://planedata.io/docs/api">planedata.io</a> feeders, © <a href="https://opensky-network.org/">The OpenSky Network</a>. Research and noncommercial use. Sampled every 25 seconds. Routes may be inferred. Reception varies. Never use this for navigation.</p>
@@ -497,7 +502,18 @@ window.onpageshow=()=>{tiles.retry();update()};
 let autoRide=location.hash==="#cockpit"?0:location.hash==="#deck"?1:-1
 let landing=location.hash==="#land",target=null,locked=false,history=[],city=null,pending=0,activeList=null,tickTime=0,latest=0,oldPos=null
 const icons=paths.map(s=>new Path2D(s)),monitor=$('monitor')
-const controls=all('#traffic button')
+const log=journey(),dock=$('modes'),modes=all('#modes button')
+const home=dock.parentElement
+let parked=null,lastCamera=null
+function journeyModal(){return $('aboard').open||$('trip').open||$('study').open}
+function paintDock(mode,host=home){
+ if(dock.parentElement!==host)host.append(dock)
+ for(const b of modes){
+  const key=b.dataset.mode,pressed=String(key===mode)
+  if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed)
+  b.toggleAttribute('data-saved',!!({air:log.rides[0],sea:log.rides[1],car:parked,cams:lastCamera})[key])
+ }
+}
 const seaLog=new Map()
 const live=traffic(k=>{
  if(k===1){
@@ -513,37 +529,78 @@ const live=traffic(k=>{
   const priority=o=>(now-o.at<(k?85000:35000)?1:0)+(k&&o.ms>1?2:0)+(k&&o.ms>1&&o.type==='Passenger'?.5:0)
   live.rows[k].sort((a,b)=>priority(b)-priority(a))
  }
- if(target?.k===k){
-  const found=live.rows[k].find(o=>o.id===target.id)
-  if(found&&(!target.at||found.at>target.at)){
-   if(k!==2){
-    oldPos=where();latest=Date.now()
-    history.push({at:found.at,p:found.p});if(history.length>1500)history.shift()
-   }
-   target=found
+ // Continue collecting both selected tracks even while driving.
+ const slot=log.rides[k]
+ if(slot){
+  const found=live.rows[k].find(o=>o.id===slot.o.id)
+  if(found&&log.receive(found)&&target?.id===found.id){
+   oldPos=where();latest=Date.now();target=found
   }
+ }else if(k===2&&target?.k===2){
+  const found=live.rows[2].find(o=>o.id===target.id)
+  if(found&&found.at>target.at)target=found
  }
  if(autoRide===k&&!target&&!$('sheet').open&&!trip.open&&layer===0){
-  const choices=live.rows[k].filter(o=>fresh(o)&&o.ms>(k?1:70)&&o.course!=null&&(k||o.alt>1500))
-  const rank=o=>(Date.now()-o.at>(k?65000:30000)?1e9:0)+(k?-o.ms:dist(o.p,stop))
-  choices.sort((a,b)=>rank(a)-rank(b))
-  if(choices.length){
-   autoRide=-1
-   track(choices[0],true)
-  }
+  const choice=quickPick(k,stop)
+  if(choice)track(choice,true)
  }
  if(activeList===k&&$('sheet').open)syncList?.()
  dirty=true
-},()=>layer===0&&!$('study').open&&!$('trip').open)
-controls.forEach((b,i)=>{
- b.style.color=colors[i]
- b.innerHTML='<svg viewBox="-16 -16 32 32"><path fill-rule="evenodd" d="'+paths[i]+'"/></svg>'+names[i]
- b.onclick=()=>directory(i)
-})
+},()=>layer===0||activeList!=null||log.rides.some(Boolean)||$('study').open)
+function quickPick(k,anchor){
+ const choices=live.rows[k].filter(o=>fresh(o)&&o.ms>(k?1:70)&&o.course!=null&&(k||o.alt>1500))
+ const rank=o=>(Date.now()-o.at>(k?65000:30000)?1e9:0)+(k?-o.ms:dist(o.p,anchor))
+ return choices.sort((a,b)=>rank(a)-rank(b))[0]
+}
+function toMap(){
+ if($('study').open)leaveStudy()
+ if($('trip').open)exitRoad()
+ if($('aboard').open)leaveRide()
+ flight=null;pending=0;stopReel();leaveCity()
+ if(layer!==0)setView(0)
+ $('editions').hidden=true
+ landing=false;selected=null;update()
+}
+function pickRoad(){
+ close();toMap();clearTarget();landing=true;orbit()
+}
+function switchMode(mode){
+ autoRide=-1
+ if(mode==='globe'){
+  if($('study').open){leaveStudy();return}
+  toMap();clearTarget();orbit()
+ }else if(mode==='car'){
+  if($('trip').open){pickRoad();return}
+  if(parked){
+   toMap();clearTarget();drive(parked.ll,parked.place,parked)
+  }else if($('study').open){toMap();beginDrive(stop)}
+  else if($('aboard').open)$('dropOff').click()
+  else{
+   if(layer!==0)toMap()
+   beginDrive()
+  }
+ }else if(mode==='cams'){
+  const camera=live.rows[2].find(o=>o.id===lastCamera)
+  if(!camera||target?.k===2&&!journeyModal())directory(2)
+  else{toMap();track(camera)}
+ }
+ else{
+  const k=mode==='air'?0:1
+  if($('aboard').open&&target?.k===k){directory(k);return}
+  const anchor=driver?.coord()||(locked&&target?where():cam.z<=zoomMin+.03?stop:center())
+  const o=log.rides[k]?.o||quickPick(k,anchor)
+  if(!o){directory(k);return}
+  toMap();track(o,true)
+ }
+}
+for(const b of modes)b.onclick=()=>switchMode(b.dataset.mode)
+$('browse').onclick=()=>directory(target?.k??0)
+$('changeRide').onclick=()=>directory(target.k)
 $('sheet').addEventListener('close',()=>{if(!$('sheet').open){activeList=null;syncList=null;$('content').replaceChildren()}})
 let syncList
 function directory(k){
  activeList=k
+ driver?.stopNow();live.resume()
  const q=el('input'),list=el('div'),more=btn('Show more',()=>{limit+=40;fill()}),src=el('p')
  q.placeholder=['Callsign, origin or destination','Vessel name or type','City or source'][k]
  q.type='text';q.setAttribute('aria-label',q.placeholder)
@@ -560,14 +617,14 @@ function directory(k){
   list.replaceChildren()
   const matches=rows.filter(o=>[o.name,o.type,o.from,o.to,o.provider].join(' ').toLowerCase().includes(query))
   for(const o of matches.slice(0,limit)){
-   const b=btn(o.name+routeName(o),()=>{close();track(live.rows[k].find(x=>x.id===o.id)||o)},'item')
+   const b=btn(o.name+routeName(o),()=>{close();toMap();track(live.rows[k].find(x=>x.id===o.id)||o,k<2)},'item')
    b.append(el('span',details(o),'meta'));list.append(b)
   }
   more.hidden=matches.length<=limit
   if(!matches.length)list.append(el('p',rows.length?'No match in the current reports.':live.status[k]||'Connecting…',rows.length?'':'awaiting'))
  }
  q.oninput=()=>{limit=40;fill()};q.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()}
- sheet(names[k],src,q,list,more,btn('Refresh reports',()=>{live.retry();syncList()}))
+ sheet(names[k],selectGroup(names,k,directory),src,q,list,more,btn('Refresh reports',()=>{live.retry();syncList()}))
  syncList=()=>{
   const top=$('sheet').scrollTop
   rows=live.rows[k].filter(o=>fresh(o))
@@ -592,11 +649,11 @@ function clearTarget(){
 function track(o,direct=false){
  autoRide=-1
  landing=false;leaveCity();clearTarget();selected=null;target=o;locked=true;edition=0;compare=false
- if(o.k===2)loadCamera()
- else history=o.k===1&&seaLog.has(o.id)?[...seaLog.get(o.id)]:[{at:o.at,p:o.p}]
- if(o.k===0)trail(o).then(points=>{
-  if(target?.id===o.id){history=[...points.filter(x=>x.at<history[0].at),...history];dirty=true}
- }).catch(()=>{})
+ if(o.k===2){lastCamera=o.id;loadCamera()}
+ else{
+  const slot=log.select(o,seaLog,trail,()=>dirty=true)
+  history=slot.path;target=slot.o
+ }
  if(direct)embark();else fly(where(),[9.5,13.8,16][o.k])
 }
 function symbol(p,o,size,selected=false){
@@ -625,7 +682,15 @@ function transport(){
    }
    if(overlap)continue
    spaced.set(idx,p);symbol(p,o,k===0&&cam.z<6?8:11)
-   hit(p,()=>track(o),18)
+   hit(p,()=>track(o,o.k<2),18)
+  }
+ }
+ if(parked){
+  const p=project(parked.ll,g)
+  if(visible(p)&&(!chosen||Math.hypot(p[0]-chosen[0],p[1]-chosen[1])>49)){
+   dot(p,13,black,gold,2)
+   c.save();c.textAlign='center';c.textBaseline='middle';c.font='bold 15px Arial';c.fillStyle=gold;c.fillText('P',p[0],p[1]+1);c.restore()
+   hit(p,()=>switchMode('car'),19)
   }
  }
  if(!target)return
@@ -767,6 +832,7 @@ let voyage=null
 function leaveRide(){
  voyage?.abort();voyage=null
  if(aboard.open)aboard.close()
+ paintDock('globe')
  if(target){locked=true;[cam.lon,cam.lat]=where();cam.z=target.k?14:10;update()}
 }
 function embark(){
@@ -775,10 +841,12 @@ function embark(){
  leaveCity();flight=null;locked=true;tiles.cancel()
  const local=voyage=new AbortController()
  $('helm').hidden=true;$('embarking').hidden=false
+ $('rideName').textContent=target.name;$('fixTime').textContent='Loading view…'
  $('embarking').textContent='Opening 3D…';aboard.showModal()
- import('./onboard.js').then(async({board})=>{
+ paintDock(target.k?'sea':'air',aboard)
+ import('./onboard.js?v=journey3').then(async({board})=>{
   if(local.signal.aborted)return
-  await board(()=>({o:target,p:where(),history}),local.signal,reduced,p=>{leaveRide();beginDrive(p)})
+  await board(()=>({o:target,p:where(),history}),local.signal,reduced,p=>{leaveRide();beginDrive(p)},log.rides[target.k])
   if(local.signal.aborted)return
   $('embarking').hidden=true;$('helm').hidden=false
  }).catch(e=>{
@@ -794,13 +862,16 @@ const trip=$('trip')
 let session,driver
 function exitRoad(){
  const p=driver?.coord()
+ if(driver)parked=driver.park()
  session?.abort();session=null;driver=null
  if(trip.open)trip.close()
+ paintDock('globe')
  if(p){cam.lon=p[0];cam.lat=p[1];cam.z=17;update()}
  live.resume()
 }
-async function drive(ll,place=''){
+async function drive(ll,place='',resumeCar=null){
  if(!trip.open)trip.showModal()
+ paintDock('car',trip)
  session?.abort()
  const local=session=new AbortController()
  driver=null
@@ -813,18 +884,18 @@ async function drive(ll,place=''){
  function fail(text){
   $('phase').textContent=text
   $('tryTrip').hidden=false;$('tryTrip').textContent='Try again'
-  $('tryTrip').onclick=()=>drive(ll,place)
+  $('tryTrip').onclick=()=>drive(ll,place,resumeCar)
  }
  try{
-  const {ride}=await import('./ride.js')
+  const {ride}=await import('./ride.js?v=journey3')
   if(local.signal.aborted)return
   const ready=await ride(ll,local.signal,{
-   notes,place,reduced,
+   notes,place,reduced,parked:resumeCar,
    note(p,onSave){writeNote(p,onSave)},
    arrive(){exitRoad();openStudy()}
   })
   if(local.signal.aborted)return
-  driver=ready;$('cockpit').hidden=false;$('preparing').hidden=true
+  parked=null;driver=ready;$('cockpit').hidden=false;$('preparing').hidden=true
  }catch(e){
   if(!local.signal.aborted){
    if(e.message.startsWith('No mapped')){

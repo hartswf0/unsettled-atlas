@@ -7,7 +7,7 @@ import {status,plot} from './passage.js'
 const $=id=>document.getElementById(id)
 const V=T.Vector3, mix=(x,y,f)=>x+(y-x)*f
 const text=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
-export async function board(read,signal,reduced,land){
+export async function board(read,signal,reduced,land,viewState={}){
  const air=read().o.k===0
  const build=air?(await import('./jet.js')).jet:(await import('./vessel.js')).vessel
  signal.throwIfAborted()
@@ -57,12 +57,11 @@ export async function board(read,signal,reduced,land){
  function listen(node,type,fn){node.addEventListener(type,fn,{signal,passive:false})}
  function seatMode(next){
   if(route)toggleChart()
-  inside=next;neck=tilt=0;focus=1
+  inside=viewState.inside=next;neck=tilt=0;focus=1
   if(!next){level=1;az=.59;elev=.36}
   slide={from:zoom,at:performance.now()}
   if(reduced){zoom=next?0:level;slide=null}
-  text('seatMode',inside?'Outside':air?'Cockpit':'On deck')
-  $('seatMode').setAttribute('aria-pressed',inside)
+  text('seatMode',inside?'Go outside':air?'Enter cockpit':'Go on deck')
   dirty=true
  }
  function toggleChart(){
@@ -105,20 +104,23 @@ export async function board(read,signal,reduced,land){
  listen($('boardIn'),'click',()=>scale(1.48))
  listen($('boardOut'),'click',()=>scale(1/1.48))
  listen($('aboard'),'keydown',e=>{
+  if($('sheet').open)return
   if(e.key==='+'||e.key==='=')scale(1.48)
   if(e.key==='-')scale(1/1.48)
   if(e.key.startsWith('Arrow')){e.preventDefault();look(e.key==='ArrowLeft'?.16:e.key==='ArrowRight'?-.16:0,e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0)}
  })
  $('routePanel').hidden=true
+ text('trackCount','');$('trackMap').getContext('2d').clearRect(0,0,512,512)
  text('trackMode','Route');$('trackMode').setAttribute('aria-pressed','false')
- text('seatMode',air?'Cockpit':'On deck');$('seatMode').setAttribute('aria-pressed','false')
+ text('seatMode',air?'Enter cockpit':'Go on deck')
  text('dropOff',air?'Drive below':'Drive ashore')
  text('sourceRide',air?'planedata.io · OpenSky · Esri':read().o.id.startsWith('mb-')?'MBTA · Esri · © OSM':'Fintraffic · Esri · © OSM')
  text('rideName',read().o.name+(air&&read().o.from&&read().o.to?' · '+read().o.from+' → '+read().o.to:''))
+ if(viewState.inside){seatMode(true);zoom=0;slide=null}
  function frame(t){
   if(signal.aborted)return
   raf=requestAnimationFrame(frame)
-  if(document.hidden)return
+  if(document.hidden||$('sheet').open)return
   if(!dirty&&t-last<(route?250:reduced?150:32))return
   const {o,p,history}=read(),dt=clamp((t-last)*.001,0,1.5),time=reduced?0:t*.001
   last=t

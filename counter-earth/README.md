@@ -2,6 +2,12 @@
 
 Open [the globe](./), [the stop](./#stop), [the aerial comparison](./#history), or [the road experiment](./#possible). All are static pages. Serve the repository root over HTTP and visit /counter-earth/. No build or API keys are needed. Run `node verify.mjs` with Node 24 for the deterministic checks.
 
+## One journey
+
+The globe, cockpit, deck, street, cameras and At the Stop share the bottom travel controls. Fly and Sail choose a reporting flight or vessel if available. Near the initial globe the flight search favors Atlanta. Tap the vehicle name to select another. Cameras recalls the last public view. Tap it again to browse. The list icon always opens the full directory on the globe.
+
+A dot marks each saved view. Returning to a ride reuses its seat and the latest available report. Both tracks collect reports while the tab is visible. Drive resumes the parked car with its trail, heading and distance. Drive here, Drive below and Drive ashore start a new drive when a road loads. The P on the map marks the parked car. These choices last until you reload.
+
 ## What stays fixed
 
 The anchor is node 10642 in Perspectival Ground. The globe, aerial images and simulated route share its coordinates. The player can change the observation layer, solar time, aerial edition or trip order. Each local memory stores its own place, zoom, comparison setting, imagery edition and date of writing. The text remains in local storage. Replaying a view issues tile requests. The app never requests device location.
@@ -9,6 +15,9 @@ The anchor is node 10642 in Perspectival Ground. The globe, aerial images and si
 The observed layer polls the USGS and NWS every five minutes while visible. Public feeds and imagery require network access. USGS reporting coverage varies. The station is near Atlanta, not at the pin. The static texture is a composite. The estimated daylight is a model for flat ground. Publication and photography dates are distinct. The game’s street lines are generalized. New roads and the canopy are hypothetical. Do not use this for accessible navigation.
 
 ## Validation record
+
+- On the shared dock test, UAE238 resumed in the cockpit after boarding FINLANDIA. A 32 m drive resumed at the same coordinates and distance. The Piccadilly Circus clip opened from the car. At the Stop led back to the car on 10th Street Northwest.
+- An independent 360 × 667 check confirmed the revised cockpit readouts and compass clear the controls. In 812 × 375 landscape the ride controls move to the sides. A second chart check switched from 140 reported flight fixes to a single reported ship fix.
 
 - Tested the original route graph with three travel profiles and both orderings. For the fourth southbound wheelchair trip, north first leaves 160 m and south first reaches the pin. In the other direction, south first leaves 130 m.
 - Compared Wayback releases at zoom 17 against the individual metadata records in [SOURCES.txt](SOURCES.txt). Tested current and archived tiles at zooms 3, 15, 17 and 19.
@@ -21,9 +30,9 @@ The three adapted tools in the original [Short](https://www.youtube.com/shorts/T
 
 ## Ride a live track
 
-[Board a flight](./#cockpit) near Atlanta or [board a moving ship](./#deck). The quick links select a reporting vehicle and open the exterior camera. To select one yourself, tap a marker on the globe, then tap the selected symbol or Ride. The 3D map button still opens the terrain or sea chart.
+[Board a flight](./#cockpit) near Atlanta or [board a moving ship](./#deck). The quick links select a reporting vehicle and open the exterior camera. To select one yourself, tap a marker on the globe or use the list icon. The 3D map button still opens the terrain or sea chart.
 
-Drag to orbit, pinch or use + to move in, or tap Cockpit or On deck. Drag again to look around. Route shows reported positions and a short dashed estimate. Flight history is requested by aircraft code and checked against the callsign. Ship reports accumulate during the session. No trip is generated to fill a gap. A fresh selection can have just one fix. Report age, unavailable coverage and held estimates are displayed in the ride.
+Drag to orbit, pinch or use + to move in, or tap Enter cockpit or Go on deck. Drag again to look around. Route shows reported positions and a short dashed estimate. Flight history is requested by aircraft code and checked against the callsign. Ship reports accumulate during the session. No trip is generated to fill a gap. A fresh selection can have just one fix. Report age, unavailable coverage and held estimates are displayed in the ride.
 
 The jet, cargo ship, passenger ship and ferry represent vehicle classes. They are not views from physical onboard cameras. Instruments use reported values where available. Airborne scenery uses a local curved surface with Esri imagery and approximate height above a sea-level reference. The model uses an illustrative height if altitude is unavailable. Ship scenery uses OpenFreeMap water polygons, raised shoreline imagery and an animated sea. Light, waves, attitude and wake are modeled, independent of weather. Map tiles and feeds load directly in the browser.
 
@@ -56,7 +65,7 @@ The 3D layer needs WebGL 2. Its buildings use mapped or estimated heights, with 
 
 Open [Drive Atlanta](./#drive). Hold GO until the car parks at the shelter, then tap **Enter At the Stop**. Release and press GO again to drive past. At another location choose Drive here in Observed. The car starts on a nearby mapped road, with the selected point fixed at the time you leave the globe. Map returns to the car's coordinates. Resume follow returns to the tracked object. Ships use the sea chart while locked.
 
-Hold the arrows to steer and REV to brake and reverse. A keyboard also works with the arrow keys or WASD. Drag to orbit the car, tap Above for a high view or tap the minimap for the neighborhood and your trail. Reset restores the current neighborhood checkpoint. Note adds a pin to Remembered. Notes survive the drive on this device. The car and route trace last for one drive.
+Hold the arrows to steer and REV to brake and reverse. A keyboard also works with the arrow keys or WASD. Drag to orbit the car, tap Above for a high view or tap the minimap for the neighborhood and your trail. Reset restores the current neighborhood checkpoint. Note adds a pin to Remembered. Notes survive the drive on this device. The car and route trace persist across view changes until a new drive starts or the tab reloads.
 
 The local world uses OpenFreeMap vector tiles at zoom 14, a tangent plane scaled at the selected latitude, and a rolling 688 m square for the car. At 224 m from the origin on either axis the next neighborhood loads. Reprojection preserves the car position, odometer, steering and trail. Decoration can change as tiles switch. An unavailable tile or an obstruction can pause travel at the boundary. Roads within 210 m allow direct entry. Otherwise a bounded search offers up to four verified road locations within 100 km. This search may miss minor roads and does not establish whether a public route to shore exists. Sparse tiles, open ocean, unavailable data or missing WebGL 2 can prevent entry. Choose on map lets you move the landing. The ground is level, with modeled road widths, crosswalks, trees, building finishes and a hypothetical bus shelter. Buildings use mapped footprints and reported or estimated heights. Traffic rules, individual storefronts and actual curb conditions are outside the model. This is a study, not a navigation tool.
 

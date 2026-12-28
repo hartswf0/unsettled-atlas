@@ -14,9 +14,10 @@ const str=(e,s)=>{if(e.textContent!==s)e.textContent=s}
 
 export async function ride(ll,signal,options){
  const host=$('scene')
- let d=await district(ll,signal)
+ const saved=options.parked
+ let d=saved?.district??await district(ll,signal)
  signal.throwIfAborted()
- const origin=startPose(d)
+ const origin=saved?.origin??startPose(d)
  if(!origin)throw Error('No mapped road within 210 m. Try another location.')
  str($('phase'),'Building the neighborhood…')
  await new Promise(resolve=>requestAnimationFrame(resolve))
@@ -71,7 +72,7 @@ export async function ride(ll,signal,options){
   const city=blocks(T,lots);root.add(city)
   return {root,land,city}
  }
- const s={...origin}
+ const s={...(saved?.pose??origin)}
  let {root,land,city}=terrain(d)
  scene.add(root)
  let transferring=false,retryAt=0,epoch=0
@@ -109,11 +110,11 @@ export async function ride(ll,signal,options){
  wagon.root.add(shadow)
  const pad=$('pedals'),mini=$('mini'),ctx=mini.querySelector('canvas').getContext('2d')
  const events=fn=>({signal,...fn})
- let driverYaw=s.yaw,angle=0,above=false,boom=9,last=0,lastText=-1e3,movingAt=0,lastShadow=0,intro=options.reduced?1:0,activity=true,step=0,blockedUntil=0
- let pan=null,assist={},notice='',until=0,parkAngle=null
+ let driverYaw=s.yaw,angle=saved?.angle??0,above=saved?.above??false,boom=9,last=0,lastText=-1e3,movingAt=0,lastShadow=0,intro=options.reduced||saved?1:0,activity=true,step=saved?.step??0,blockedUntil=0
+ let pan=null,assist=saved?.assist??{},notice='',until=0,parkAngle=null
  let clock=performance.now()
  const pulses=new Map()
- const down=new Map(),trace=[[s.x,s.z]],keyFor={KeyA:'left',KeyD:'right',KeyW:'go',KeyS:'back',ArrowUp:'go',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right'}
+ const down=new Map(),trace=saved?.trace??[[s.x,s.z]],keyFor={KeyA:'left',KeyD:'right',KeyW:'go',KeyS:'back',ArrowUp:'go',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right'}
  const inputs=[...pad.querySelectorAll('button')]
  const active=key=>[...down.values()].includes(key)||pulses.get(key)>0
  function integrate(){
@@ -165,6 +166,7 @@ export async function ride(ll,signal,options){
  view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);pan=[e.clientX,angle];parkAngle=null;intro=1}
  view.onpointermove=e=>{if(pan){angle=pan[1]-(e.clientX-pan[0])*.009;activity=true}}
  view.onpointerup=view.onlostpointercapture=()=>{pan=null}
+ str($('perspective'),above?'Chase':'Above')
  $('perspective').onclick=setAbove
  $('resetTrip').onclick=()=>{
   stopNow();Object.assign(s,origin,{hit:''});driverYaw=s.yaw;angle=0;intro=1
@@ -272,5 +274,12 @@ export async function ride(ll,signal,options){
   renderer.render(scene,camera)
  }
  draw(performance.now())
- return {coord,stopNow}
+ // The local origin stays fixed on parking. Rebuild GPU resources only,
+ // avoiding a second nearest-road snap or a different street on return.
+ function park(){
+  stopNow()
+  return {district:d,origin,pose:{...s,accel:0,hit:''},trace,angle,above,step,
+   assist:assist.done?{done:true,released:true,shown:true}:{},ll:coord(),place:options.place}
+ }
+ return {coord,stopNow,park}
 }

@@ -122,3 +122,29 @@ for(const origin of [[179.999,36],[-179.999,55],stop,[0,0]]){
  for(const [i,q] of move.trace.entries())assert.ok(delta(old.geo(trace[i]),next.geo(q))<1e-9)
 }
 console.log('Air and sea route gaps, antimeridian and rolling street coordinates passed.')
+
+import {journey} from './journey.js'
+{
+ const {select,receive,rides}=journey()
+ const a={id:'a',k:0,at:2,p:[0,0]},b={id:'b',k:1,at:4,p:[1,1]}
+ const sea=new Map([['b',[{at:1,p:[1,.5]},b]]])
+ let resolveHistory
+ const first=select(a,sea,()=>new Promise(resolve=>resolveHistory=resolve),()=>{})
+ first.inside=true
+ const ship=select(b,sea)
+ assert.ok(receive({...a,at:6,p:[0,1]}))
+ assert.ok(receive({...b,at:7,p:[1,2]}))
+ assert.equal(receive({...b,at:7}),false)
+ assert.equal(receive({...a,at:5}),false)
+ resolveHistory([{at:1,p:[-1,0]},a])
+ await Promise.resolve()
+ assert.equal(select(a,sea),first)
+ assert.equal(first.inside,true)
+ assert.equal(rides[0].o.at,6)
+ assert.deepEqual(first.path.map(x=>x.at),[1,2,6])
+ assert.deepEqual(ship.path.map(x=>x.at),[1,4,7])
+ assert.equal(select({...a,id:'replacement'},sea,async()=>[],()=>{}).inside,false)
+ assert.equal(receive({...a,at:10}),false)
+ assert.equal(rides[1],ship)
+ console.log('Ride identity, seat, interleaved reports, late flight history and replacement passed.')
+}

@@ -102,3 +102,23 @@ for(const hz of [.5,1,5,30,60,120]){
 }
 assert.ok(Math.max(...distances)-Math.min(...distances)<.1)
 console.log('10 seconds at 0.5 to 120 frames/s, distance in m',distances.map(m=>m.toFixed(2)))
+
+import {routeFit} from './passage.js'
+import {tilePosition} from './horizon.js'
+import {transfer} from './district.js'
+const crossing=routeFit([{at:1000,p:[179.95,48]},{at:710000,p:[-179.99,48]},{at:735000,p:[-179.96,48]}],[-179.95,48])
+assert.ok(crossing.span<.001)
+assert.deepEqual(crossing.path.map(v=>v[2]),[false,false,true])
+assert.equal(routeFit([{at:100,p:stop}],stop).span,0)
+for(const origin of [[179.999,36],[-179.999,55],stop,[0,0]]){
+ const z=12,p=tilePosition(origin,z,0,1800)
+ assert.ok(p.every(Number.isFinite))
+ if(Math.abs(origin[0])>170)assert.ok(Math.abs(p[0])<125)
+ const old=frameAt(origin),next=frameAt(old.geo([235,41]))
+ const trace=[[0,0],[74.38,33.8],[230,44]]
+ const move=transfer(old,next,{x:243,z:43},trace)
+ const delta=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+ assert.ok(delta(old.geo([243,43]),next.geo([move.x,move.z]))<1e-9)
+ for(const [i,q] of move.trace.entries())assert.ok(delta(old.geo(trace[i]),next.geo(q))<1e-9)
+}
+console.log('Air and sea route gaps, antimeridian and rolling street coordinates passed.')

@@ -96,7 +96,7 @@ export function avenue(T,d,root){
  function space(x,z,road=true){
   if(x*x+z*z>318**2||d.blocked(x,z))return false
   const near=nearest(x,z,roads)
-  return (!road||near.d>near.r.width*.5+1.15)&&!trees.some(q=>Math.hypot(q[0]-x,q[1]-z)<5)
+  return (!road||!near||near.d>near.r.width*.5+1.15)&&!trees.some(q=>Math.hypot(q[0]-x,q[1]-z)<5)
  }
  function tree(x,z){
   const tall=5+rand()*5,breadth=1.5+rand()*1.3
@@ -111,6 +111,7 @@ export function avenue(T,d,root){
   }
  }
  for(const r of roads)if(r.width>=7&&r.cls!=='motorway'&&!r.bridge){
+  state=r.seed??state
   for(const s of [-1,1])for(let t=8;t<r.len-3;t+=13+rand()*8){
    const v=s*(r.width/2+2.85),x=r.x+r.dx*t-r.dz*v,z=r.z+r.dz*t+r.dx*v
    if(!space(x,z))continue
@@ -128,7 +129,7 @@ export function avenue(T,d,root){
   if((rand()<.18||d.green.some(l=>inside(x,z,l)))&&space(x,z))tree(x,z)
  }
  // A canopy is a modeled landmark in the Atlanta study, beside the real pin.
- const [sx,sz]=d.frame.local(stop),atStop=Math.hypot(sx,sz)<300
+ const [sx,sz]=d.frame.local(stop),atStop=!!roads.length&&Math.hypot(sx,sz)<300
  let shelter
  if(atStop){
   const r=nearest(sx,sz,roads),a=Math.atan2(-r.r.dz,r.r.dx)

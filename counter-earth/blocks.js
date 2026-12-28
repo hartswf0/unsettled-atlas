@@ -213,6 +213,7 @@ function build(T,lots,texture,seed) {
   const trimColors=[0xffefd3,0xf6e1c7,0xe9e4d9,0xead7b6]
   const awningColors=[0xef7853,0x359688,0xd59838,0x3d7691,0xbc5544,0xedb864]
   for(const lot of lots) {
+    state=lot.seed??state
     const top=Number(lot.height), base=Number(lot.base??0)
     const H=top-base
     if(!Number.isFinite(H)||H<.05||!Array.isArray(lot.ring)) continue

@@ -1,9 +1,9 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'
 import {rover} from './rover.js'
 import {blocks} from './blocks.js'
-import {district,startPose,nearest,span} from './district.js'
+import {district,startPose,nearest,span,transfer} from './district.js'
 import {avenue} from './avenue.js'
-import {advance} from './motion.js'
+import {advance,contact} from './motion.js'
 
 
 const $=id=>document.getElementById(id)
@@ -13,7 +13,8 @@ const V=T.Vector3
 const str=(e,s)=>{if(e.textContent!==s)e.textContent=s}
 
 export async function ride(ll,signal,options){
- const host=$('scene'),d=await district(ll,signal)
+ const host=$('scene')
+ let d=await district(ll,signal)
  signal.throwIfAborted()
  const origin=startPose(d)
  if(!origin)throw Error('No mapped road within 210 m. Try another location.')
@@ -23,16 +24,18 @@ export async function ride(ll,signal,options){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.11,560)
  let raf=0,ended=false
- function dispose(){
-  ended=true;cancelAnimationFrame(raf)
+ function releaseGraph(graph){
   const used=new Set()
-  scene.traverse(m=>{
+  graph.traverse(m=>{
    if(m.isInstancedMesh)m.dispose()
    if(m.geometry)used.add(m.geometry)
    for(const item of Array.isArray(m.material)?m.material:[m.material])if(item){if(item.map)used.add(item.map);used.add(item)}
    m.shadow?.dispose()
   })
   for(const item of used)item.dispose()
+ }
+ function dispose(){
+  ended=true;cancelAnimationFrame(raf);releaseGraph(scene)
   renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()
  }
  signal.addEventListener('abort',dispose,{once:true})
@@ -62,11 +65,44 @@ export async function ride(ll,signal,options){
  Object.assign(sunlight.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:270})
  sunlight.shadow.camera.updateProjectionMatrix()
  sunlight.shadow.bias=-.00035;sunlight.shadow.normalBias=.056
- const root=new T.Group();scene.add(root)
+ function terrain(d){
+  const root=new T.Group(),land=avenue(T,d,root)
+  const lots=d.lots.filter(l=>Math.hypot(Math.max(0,l.w,-l.e),Math.max(0,l.n,-l.s))<397)
+  const city=blocks(T,lots);root.add(city)
+  return {root,land,city}
+ }
  const s={...origin}
- const land=avenue(T,d,root)
- const lots=d.lots.filter(l=>Math.hypot(Math.max(0,l.w,-l.e),Math.max(0,l.n,-l.s))<346)
- const city=blocks(T,lots);root.add(city)
+ let {root,land,city}=terrain(d)
+ scene.add(root)
+ let transferring=false,retryAt=0,epoch=0
+ async function extend(){
+  if(transferring||ended)return
+  transferring=true
+  const checkpoint=++epoch
+  $('extend').hidden=true
+  try{
+   const next=await district(coord(),AbortSignal.any([signal,AbortSignal.timeout(16000)]))
+   if(ended||epoch!==checkpoint||Math.max(Math.abs(s.x),Math.abs(s.z))<165)return
+   const pose=transfer(d.frame,next.frame,s,trace)
+   if(Math.hypot(pose.x,pose.z)>214)return
+   if(!next.roads.length)throw Error('No road data')
+   const incoming=terrain(next)
+   if(contact(pose.x,pose.z,s.yaw,next,incoming.land.obstacles)){
+    releaseGraph(incoming.root);throw Error('Obstructed')
+   }
+   scene.remove(root);releaseGraph(root)
+   d=next;root=incoming.root;land=incoming.land;city=incoming.city
+   scene.add(root)
+   s.x=pose.x;s.z=pose.z;s.hit=''
+   trace.splice(0,trace.length,...pose.trace)
+   // Reset returns to the latest safe checkpoint in the loaded neighborhood.
+   Object.assign(origin,s,{speed:0,steer:0,accel:0,odo:0})
+   clock=performance.now();lastShadow=0;retryAt=0;activity=true
+  }catch(e){
+   if(!ended&&epoch===checkpoint){retryAt=performance.now()+14000;activity=true}
+  }finally{transferring=false}
+ }
+ $('extend').onclick=extend;$('extend').hidden=true
  const wagon=rover(T);scene.add(wagon.root)
  const shadow=new T.Mesh(new T.CircleGeometry(1,28),new T.MeshBasicMaterial({color:0x1b1615,transparent:true,opacity:.38,depthWrite:false}))
  shadow.rotation.x=-Math.PI/2;shadow.scale.set(1.25,2.38,1);shadow.position.y=.026
@@ -132,7 +168,7 @@ export async function ride(ll,signal,options){
  $('perspective').onclick=setAbove
  $('resetTrip').onclick=()=>{
   stopNow();Object.assign(s,origin,{hit:''});driverYaw=s.yaw;angle=0;intro=1
-  trace.length=1;assist={};parkAngle=null;step=0;until=0;activity=true
+  epoch++;retryAt=0;trace.splice(0,trace.length,[s.x,s.z]);assist={};parkAngle=null;step=0;until=0;activity=true
  }
  mini.onclick=()=>{mini.classList.toggle('large');activity=true}
  mini.classList.remove('large')
@@ -150,7 +186,7 @@ export async function ride(ll,signal,options){
  signal.addEventListener('abort',()=>{
   resize.disconnect();reset()
   for(const b of inputs)b.onpointerdown=b.onpointerup=b.onpointercancel=b.onlostpointercapture=b.onclick=null
-  for(const id of ['perspective','resetTrip','mini','writeHere','arrive'])$(id).onclick=null
+  for(const id of ['perspective','resetTrip','mini','writeHere','arrive','extend'])$(id).onclick=null
  },{once:true})
  function dot(x,z,r,color){
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,z,r,0,Math.PI*2);ctx.fill()
@@ -180,9 +216,12 @@ export async function ride(ll,signal,options){
   str($('locality'),lat.toFixed(4)+'°, '+lon.toFixed(4)+'°')
   str($('speed'),String(Math.round(Math.abs(s.speed)*3.6)))
   $('arrive').hidden=toStop>17||Math.abs(s.speed)>2
-  let text=step<1?(land.atStop?'Hold GO to reach At the Stop':'Hold GO to drive · Drag to look around'):land.atStop?'At the Stop · '+Math.round(toStop)+' m':Math.round(step)+' m traveled'
-  if(s.hit&&t<blockedUntil)text=s.hit==='edge'?'Edge of this neighborhood · Return to map':s.hit==='tree'?'Roadside obstacle · Reverse to clear':'Blocked · Reverse to clear'
+  let text=step<1?(land.atStop&&toStop<42?'Hold GO to reach At the Stop':'Hold GO to drive · Drag to look around'):land.atStop&&toStop<90?'At the Stop · '+Math.round(toStop)+' m':Math.round(step)+' m traveled'
+  if(s.hit&&t<blockedUntil)text=s.hit==='edge'?'Waiting for road data':s.hit==='tree'?'Roadside obstacle · Reverse to clear':'Blocked · Reverse to clear'
   if(s.speed<-.2)text='Reversing'
+  $('extend').hidden=transferring||!retryAt||Math.max(Math.abs(s.x),Math.abs(s.z))<222
+  if(!$('extend').hidden)text='Road data unavailable · Retry or turn back'
+  if(transferring)text='Loading next streets…'
   if(!$('arrive').hidden)text=''
   if(t<until)text=notice
   str($('signal'),text);minimap()
@@ -195,6 +234,7 @@ export async function ride(ll,signal,options){
   if(pulses.size||down.size||s.speed||s.steer||parkAngle!=null&&Math.abs(turn(parkAngle-angle))>.005||activity||intro<1)movingAt=t
   if(t-movingAt>1250){if(t-lastText>1000){hud(t);lastText=t}return}
   integrate()
+  if(Math.max(Math.abs(s.x),Math.abs(s.z))>=224&&t>=retryAt&&!transferring)extend()
   const throttle=+active('go')-active('back')
   if(assist.done&&!assist.shown){
    assist.shown=true

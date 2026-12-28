@@ -50,12 +50,13 @@ export function decode(frame,tiles){
     if(name==='landcover'&&!['wood','grass','farmland','wetland','scrub'].includes(cls))continue
     for(const raw of f.loadGeometry()){
      if(raw.length<2)continue
+     const seed=((i*f.extent+raw[0].x)*17713^(j*f.extent+raw[0].y)*4931)|0
      const points=raw.map(({x,y})=>[(i-u+x/f.extent)*size,(j-v+y/f.extent)*size])
      if(f.type===2){
       for(let q=1;q<points.length;q++){
        const [x,z]=points[q-1],[tx,tz]=points[q],len=Math.hypot(tx-x,tz-z)
        if(len<.2)continue
-       const r={x,z,len,dx:(tx-x)/len,dz:(tz-z)/len,cls,width:widths[cls]||1.9,name:m.name,one:m.oneway||0,bridge:m.brunnel==='bridge'}
+       const r={seed:seed+q*9311,x,z,len,dx:(tx-x)/len,dz:(tz-z)/len,cls,width:widths[cls]||1.9,name:m.name,one:m.oneway||0,bridge:m.brunnel==='bridge'}
        if(projectOn(0,0,r).d>span+20)continue
        const key=[name,Math.round(5*x),Math.round(5*z),Math.round(5*tx),Math.round(5*tz)].join('/')
        if(keys.has(key))continue
@@ -76,7 +77,7 @@ export function decode(frame,tiles){
       if(name==='building'){
        const base=Math.max(0,m.render_min_height||0)
        const height=Math.max(base+2,m.render_height||7)
-       lots.push({...l,height,base})
+       lots.push({...l,height,base,seed})
       }else if(name==='water')water.push(l)
       else green.push(l)
      }
@@ -87,6 +88,13 @@ export function decode(frame,tiles){
  const solid=lots.filter(l=>l.base<2.5)
  return {frame,lots,roads,names,water,green,walks,
   blocked(x,z){return solid.some(l=>inside(x,z,l))||water.some(l=>inside(x,z,l))&&!roads.some(r=>r.bridge&&projectOn(x,z,r).d<r.width*.6)}}
+}
+// Carry the metric car pose and the travelled path across a local origin
+// change. The car's yaw, odometer, controls and route stay continuous.
+export function transfer(before,after,s,trace){
+ const project=p=>after.local(before.geo(p))
+ const [x,z]=project([s.x,s.z])
+ return {x,z,trace:trace.map(project)}
 }
 export function startPose(d){
  const options=d.roads.map(r=>projectOn(0,0,r))
@@ -107,6 +115,7 @@ export function startPose(d){
 }
 const planet='https://tiles.openfreemap.org/planet'
 let template
+const recent=new Map()
 async function request(url,signal){
  const r=await fetch(url,{signal,referrerPolicy:'no-referrer'})
  if(!r.ok)throw Error('Map tiles unavailable')
@@ -127,7 +136,13 @@ export async function district(ll,signal){
  const dist=(span+3)/size
  for(let i=Math.floor(u-dist);i<=Math.floor(u+dist);i++)for(let j=Math.floor(v-dist);j<=Math.floor(v+dist);j++){
   const url=template.replace('{z}','14').replace('{x}',(i+N)%N).replace('{y}',j)
-  jobs.push(request(url,signal).then(r=>r.arrayBuffer()).then(b=>({i,j,tile:new VectorTile(new Pbf(b))})))
+  if(recent.has(url))jobs.push({i,j,tile:recent.get(url)})
+  else jobs.push(request(url,signal).then(r=>r.arrayBuffer()).then(b=>{
+   const tile=new VectorTile(new Pbf(b))
+   recent.set(url,tile)
+   if(recent.size>8)recent.delete(recent.keys().next().value)
+   return {i,j,tile}
+  }))
  }
  return decode(frame,await Promise.all(jobs))
 }

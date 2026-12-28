@@ -19,6 +19,22 @@ The observed layer polls the USGS and NWS every five minutes while visible. Publ
 
 The three adapted tools in the original [Short](https://www.youtube.com/shorts/T-M4bjF31MQ) were ARGOS Atlas, SunCalc and World Imagery Wayback. Public environmental signals, private testimony and reversible street scenarios are the subjects here.
 
+## Ride a live track
+
+[Board a flight](./#cockpit) near Atlanta or [board a moving ship](./#deck). The quick links select a reporting vehicle and open the exterior camera. To select one yourself, tap a marker on the globe, then tap the selected symbol or Ride. The 3D map button still opens the terrain or sea chart.
+
+Drag to orbit, pinch or use + to move in, or tap Cockpit or On deck. Drag again to look around. Route shows reported positions and a short dashed estimate. Flight history is requested by aircraft code and checked against the callsign. Ship reports accumulate during the session. No trip is generated to fill a gap. A fresh selection can have just one fix. Report age, unavailable coverage and held estimates are displayed in the ride.
+
+The jet, cargo ship, passenger ship and ferry represent vehicle classes. They are not views from physical onboard cameras. Instruments use reported values where available. Airborne scenery uses a local curved surface with Esri imagery and approximate height above a sea-level reference. The model uses an illustrative height if altitude is unavailable. Ship scenery uses OpenFreeMap water polygons, raised shoreline imagery and an animated sea. Light, waves, attitude and wake are modeled, independent of weather. Map tiles and feeds load directly in the browser.
+
+Tap Drive below or Drive ashore to keep the current coordinates for the landing. Tap a location on the Route chart to land anywhere on it. [Choose another landing](./#land) by tapping the globe and choosing Drive here. Coordinates are also supported, e.g. [Williams Street](./#drive=33.780574,-84.390944). Car travel releases the moving camera. Return to the map and resume follow to rejoin the live track.
+
+### Ride verification
+
+- Followed DAL2765 through a telemetry update and a 103-fix route, entered its cockpit and reached Cornelius Avenue in the car. Inspected the cockpit gauges and chart of DAL875, then selected an Oklahoma drop on the route map.
+- Checked a two-fix Viking Glory AIS track against its dashed estimate. Independent review of FINNSTAR covered the deck, route and landing on Veturinkuljettajankatu. The repeat test confirmed the chooser combines both vessel feeds and the chart falls back to a clean grid offshore.
+- Drove over 420 m along Williams Street past the previous boundary. Automated checks cover the antimeridian, reporting gaps and continuity of the street origin. Browser frames were 393 × 810 and 360 × 667. Hardware phone gestures and rendering speed are unverified.
+
 ## Live tracks and 3D
 
 Open [planes](./#planes), [ships](./#ships), [cameras](./#cameras), or [3D Atlanta](./#3d). On Observed, tap a symbol or use the searchable lists. Dragging releases the camera. Resume follow centers the same target. The globe button pulls back to orbit. Clear removes a selection. Tap a camera preview to enlarge it. Hold the arrows or Forward to explore the local model. Street lowers the view and Rise restores it. Back to map or 2D returns to the aerial layer.
@@ -40,9 +56,9 @@ The 3D layer needs WebGL 2. Its buildings use mapped or estimated heights, with 
 
 Open [Drive Atlanta](./#drive). Hold GO until the car parks at the shelter, then tap **Enter At the Stop**. Release and press GO again to drive past. At another location choose Drive here in Observed. The car starts on a nearby mapped road, with the selected point fixed at the time you leave the globe. Map returns to the car's coordinates. Resume follow returns to the tracked object. Ships use the sea chart while locked.
 
-Hold the arrows to steer and REV to brake and reverse. A keyboard also works with the arrow keys or WASD. Drag to orbit the car, tap Above for a high view or tap the minimap for the neighborhood and your trail. Reset restores the start pose. Note adds a pin to Remembered. Notes survive the drive on this device. The car and route trace last for one drive.
+Hold the arrows to steer and REV to brake and reverse. A keyboard also works with the arrow keys or WASD. Drag to orbit the car, tap Above for a high view or tap the minimap for the neighborhood and your trail. Reset restores the current neighborhood checkpoint. Note adds a pin to Remembered. Notes survive the drive on this device. The car and route trace last for one drive.
 
-The local world uses OpenFreeMap vector tiles at zoom 14, a tangent plane scaled at the selected latitude, and a bounded 688 m square for the car. Roads must be within 210 m of the selected point. Sparse tiles, water, unavailable data or missing WebGL 2 can prevent entry. Return to the map to choose a new area. The ground is level, with modeled road widths, crosswalks, trees, building finishes and a hypothetical bus shelter. Buildings use mapped footprints and reported or estimated heights. Traffic rules, individual storefronts and actual curb conditions are outside the model. This is a study, not a navigation tool.
+The local world uses OpenFreeMap vector tiles at zoom 14, a tangent plane scaled at the selected latitude, and a rolling 688 m square for the car. At 224 m from the origin on either axis the next neighborhood loads. Reprojection preserves the car position, odometer, steering and trail. Decoration can change as tiles switch. An unavailable tile or an obstruction can pause travel at the boundary. Roads within 210 m allow direct entry. Otherwise a bounded search offers up to four verified road locations within 100 km. This search may miss minor roads and does not establish whether a public route to shore exists. Sparse tiles, open ocean, unavailable data or missing WebGL 2 can prevent entry. Choose on map lets you move the landing. The ground is level, with modeled road widths, crosswalks, trees, building finishes and a hypothetical bus shelter. Buildings use mapped footprints and reported or estimated heights. Traffic rules, individual storefronts and actual curb conditions are outside the model. This is a study, not a navigation tool.
 
 ### Validation
 

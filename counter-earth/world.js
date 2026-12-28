@@ -84,9 +84,9 @@ function orbit(){
  else fly([cam.lon,clamp(cam.lat,-66,66)],zoomMin)
 }
 function stopZoom(){return Math.min(16.4,Math.log2(Math.min((w-86)/1250,(h-90)/975)*33322000/256))}
-function visit(){leaveCity();clearTarget();selected=null;fly(stop,layer===3?stopZoom():17)}
+function visit(){landing=false;leaveCity();clearTarget();selected=null;fly(stop,layer===3?stopZoom():17)}
 function setView(n){
- leaveCity();clearTarget();layer=n;live.resume();selected=null;lastUI='';dirty=true;animStart=performance.now();
+ landing=false;leaveCity();clearTarget();layer=n;live.resume();selected=null;lastUI='';dirty=true;animStart=performance.now();
  if(n===3){compare=false;$('editions').hidden=true;if(!near||Math.abs(cam.z-stopZoom())>.35)visit()}
  if(n===2&&notes.length&&!noteID)noteID=notes.find(n=>dist(n.p,center())<60)?.id;
  if(n!==1){shift=0;sky=solar(new Date())}
@@ -245,7 +245,7 @@ function refreshGround(){
  }
 }
 function frame(t){
- if(document.hidden||$('study').open||trip.open){requestAnimationFrame(frame);return}
+ if(document.hidden||$('study').open||trip.open||$('aboard').open){requestAnimationFrame(frame);return}
  if(flight)flyStep(t);
  followFrame(t);
  if(city){
@@ -311,6 +311,8 @@ function panel(){
    reading=o.k===2?cameraLabel()+' · Tap to enlarge':details(o)+(estimate?(Date.now()-o.at>(o.k?90000:45000)?' · Estimate held':' · Estimated'):'')
    if(o.k===2&&monitor.querySelector('span').textContent!==cameraLabel())monitor.querySelector('span').textContent=cameraLabel()
    more='Clear ×';fn=()=>{flight=null;pending=0;leaveCity();clearTarget();update()}
+  }else if(landing){
+   kind="Choose a landing";reading="Tap the globe or search. Drive here starts at the map center.";more="Cancel";fn=()=>{landing=false;update()}
   }else if(selected){
    reading=selected.place+' · '+ago(selected.time);kind='USGS · M '+selected.mag.toFixed(1);
    more='Go to event';fn=()=>{fly(selected.p,9);selected=null}
@@ -342,13 +344,13 @@ function panel(){
   for(const [i,b] of all('[data-layer]').entries())b.setAttribute('aria-pressed',layer===i);
   lastUI=key
  }
- $('motor').hidden=layer!==0||!!flight||!!pending||!!target&&locked&&target.k===1
- $('motor').textContent=cam.z<6&&!target?'Drive Atlanta':'Drive here'
+ $('motor').hidden=layer!==0||!!flight||!!pending
+ $('motor').textContent=target?.k===1&&locked?'Drive ashore':cam.z<6&&!target&&!landing?'Drive Atlanta':'Drive here'
  $('traffic').hidden=layer!==0
  controls.forEach((b,i)=>b.setAttribute('aria-pressed',target?.k===i))
  $('dim').textContent=city?'2D':pending?'…':'3D'
  $('dim').setAttribute('aria-label',city?'Return to flat map':pending?'Cancel 3D':'Enter 3D')
- $('fly').textContent=reel?'Stop replay':flight?'Stop flight':target?(!locked?'Resume follow':city?'Back to map':target.k===2?'Explore in 3D':'Follow in 3D'):near?'Enter At the Stop':city?'Back to map':'Fly to At the Stop';
+ $('fly').textContent=reel?'Stop replay':flight?'Stop flight':target?(!locked?'Resume follow':target.k===0?'Ride plane · Cockpit':target.k===1?'Ride ship · Deck':city?'Back to map':'Explore in 3D'):near?'Enter At the Stop':city?'Back to map':'Fly to At the Stop';
  $('archive').querySelector('span').textContent=compare?'Compare':edition?editions[edition].name+' ed.':'Imagery';
  $('archive').setAttribute('aria-pressed',!!edition);
  if(!$('editions').hidden)dates()
@@ -412,6 +414,7 @@ function search(){
  function results(){
   const val=input.value.toLowerCase().trim().replace(/^(land|visit|go to) /,'');
   const options=places.filter(p=>p[0].toLowerCase().includes(val));
+  if(!val)list.append(btn('Choose a road on the globe',()=>{close();leaveCity();clearTarget();if(layer!==0)setView(0);landing=true;selected=null;orbit()},'go'));
   const pair=val.split(/[, ]+/).map(Number);
   if(pair.length===2&&Math.abs(pair[0])<=84&&Math.abs(pair[1])<=180)options.unshift(['Coordinates',[pair[1],pair[0]],16]);
   list.replaceChildren();
@@ -428,6 +431,9 @@ function info(){
  <p>What can a satellite tell you about the person who stopped here?</p>
  <h3>Move through the world</h3><p>Drag the globe, pinch to zoom or tap a glowing point. Use the search lens for coordinates. Tap the globe icon to return to orbit with the selected track.</p>
  <h3>Follow and descend</h3><p>Tap a yellow aircraft, blue vessel or pink camera. Busy areas show a selection. Search all the reports from the three buttons. Drag to pause following. Zoom out to see the trail. A solid line joins reported fixes. A dashed extension estimates motion at the last speed and course for up to 45 seconds in air or 90 seconds on water. After that, the estimate holds. Clear drops the selection.</p>
+ <h3>Ride a live track</h3>
+ <p>Tap Ride or tap the selected symbol again. Drag to orbit. Pinch in or tap Cockpit or On deck. Route shows received positions. Tap a place on that route map to drive there. Drive below or Drive ashore uses the position at the time you tap. If no road is under you, choose a nearby road or choose on the globe. Use the search lens for coordinates.</p>
+ <p>These are modeled views, with illustrative vehicles, lighting and sea conditions. The live feed supplies the position and available instruments. Flight histories come from the provider. Ship tracks accumulate while you watch. A report gap over six minutes breaks the line. Use the map’s 3D button for the terrain or sea chart.</p>
  <p>Choose Drive to take a survey car onto the nearest mapped road. Hold GO, steer with the arrows and hold REV to brake and reverse. On the Atlanta approach the car brakes once near the study. Release and press GO again to pass it. Drag to look around. Map returns to the parked coordinates. The model uses a flat neighborhood, simplified buildings, inferred heights, and illustrative planting and markings. Tap Note to leave a memory where you park. Tap 3D to tip into the terrain. From the initial globe it opens Atlanta. Drag, pinch and turn, or hold the arrows and Forward. Street lowers the viewpoint. Models mark ground tracks. Vehicle sizes, shapes and colors are illustrative. Close views flatten terrain and cut away buildings around the viewpoint. Buildings are modeled from map footprints and estimated heights. Current aerial imagery is used in 3D.</p>
  <h3>Traffic sources</h3><p>Airline callsigns from <a href="https://planedata.io/docs/api">planedata.io</a> feeders, © <a href="https://opensky-network.org/">The OpenSky Network</a>. Research and noncommercial use. Sampled every 25 seconds. Routes may be inferred. Reception varies. Never use this for navigation.</p>
  <p>Filtered Baltic passenger and cargo AIS reports and selected road cameras from <a href="https://www.digitraffic.fi/en/">Fintraffic / digitraffic.fi</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. AIS refreshes every minute. At sea, the 3D chart has a 100 m grid and rings at 100, 250, 500 and 1,000 m around the most recent fix. The gold line shows 90 seconds at reported course and speed. Flight grids are 1 km with a 45 second projection. Receiver reports can be wrong, even on land. The marine view excludes fixes outside 58–66.5° N, 16–30.5° E and unusually high vessel speeds. <a href="https://www.mbta.com/developers/v3-api">MBTA</a> Boston ferry positions refresh every 30 seconds when in service.</p>
@@ -443,7 +449,7 @@ function info(){
  for(let a of copy.querySelectorAll('a')){a.target='_blank';a.rel='noopener'}
  sheet('Counter Earth',btn('Retry missing tiles',()=>{tiles.retry();close()}),copy)
 }
-$('fly').onclick=()=>{if(reel){stopReel();flight=null;update();return}if(flight){flight=null;pending=0;release();tiles.cancel();update()}else if(target){if(!locked)resume();else descend()}else near?openStudy():city?leaveCity():visit()};
+$('fly').onclick=()=>{if(reel){stopReel();flight=null;update();return}if(flight){flight=null;pending=0;release();tiles.cancel();update()}else if(target){if(!locked)resume();else if(target.k!==2)embark();else descend()}else near?openStudy():city?leaveCity():visit()};
 $('info').onclick=info;$('find').onclick=search;
 $('archive').onclick=()=>archive();$('done').onclick=()=>$('editions').hidden=true;
 $('compare').onchange=()=>{compare=$('compare').checked;wipe=.5;update()};
@@ -472,9 +478,9 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
  if(!active.delete(e.pointerId))return;
  if(!gesture.moved&&e.type==='pointerup'){
   const [x,y]=pointer(e),mark=hits.slice().reverse().filter(o=>Math.abs(x-o.p[0])<o.rx&&Math.abs(y-o.p[1])<o.ry).sort((a,b)=>Math.hypot(a.p[0]-x,a.p[1]-y)-Math.hypot(b.p[0]-x,b.p[1]-y))[0];
-  if(mark)mark.act();else{if(target)release();const p=unproject(x,y,g);if(p){if(layer===2)noteID=null;selected=null;fly(p,cam.z)}}
+  if(mark&&!landing)mark.act();else{if(target)release();const p=unproject(x,y,g);if(p){if(landing){fly(p,16);gesture=null;return}if(layer===2)noteID=null;selected=null;fly(p,cam.z)}}
  }
- if(gesture.pinched&&!active.size&&e.type==='pointerup'&&cam.z>=17.5&&layer===0&&!edition&&!compare&&$('editions').hidden)descend(true)
+ if(gesture?.pinched&&!active.size&&e.type==='pointerup'&&cam.z>=17.5&&layer===0&&!edition&&!compare&&$('editions').hidden)descend(true)
  gesture=active.size?{...fingers(),moved:true,pinched:gesture.pinched}:null
 };
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(cam.z-clamp(e.deltaY*.004,-1,1),...pointer(e))},{passive:false});
@@ -488,10 +494,20 @@ document.addEventListener('pointerdown',e=>{if(reel&&e.target!==$('fly'))stopRee
 document.addEventListener('keydown',()=>{if(reel)stopReel()},true);
 window.onblur=()=>{active.clear();gesture=null};
 window.onpageshow=()=>{tiles.retry();update()};
-let target=null,locked=false,history=[],city=null,pending=0,activeList=null,tickTime=0,latest=0,oldPos=null
+let autoRide=location.hash==="#cockpit"?0:location.hash==="#deck"?1:-1
+let landing=location.hash==="#land",target=null,locked=false,history=[],city=null,pending=0,activeList=null,tickTime=0,latest=0,oldPos=null
 const icons=paths.map(s=>new Path2D(s)),monitor=$('monitor')
 const controls=all('#traffic button')
+const seaLog=new Map()
 const live=traffic(k=>{
+ if(k===1){
+  for(const o of live.rows[1]){
+   const list=seaLog.get(o.id)||[]
+   if(!list.length||list.at(-1).at<o.at)list.push({at:o.at,p:o.p})
+   if(list.length>120)list.shift()
+   seaLog.set(o.id,list)
+  }
+ }
  if(k<2){
   const now=Date.now()
   const priority=o=>(now-o.at<(k?85000:35000)?1:0)+(k&&o.ms>1?2:0)+(k&&o.ms>1&&o.type==='Passenger'?.5:0)
@@ -507,7 +523,16 @@ const live=traffic(k=>{
    target=found
   }
  }
- if(activeList===k&&$('sheet').open&&$('content').querySelector('.awaiting'))directory(k)
+ if(autoRide===k&&!target&&!$('sheet').open&&!trip.open&&layer===0){
+  const choices=live.rows[k].filter(o=>fresh(o)&&o.ms>(k?1:70)&&o.course!=null&&(k||o.alt>1500))
+  const rank=o=>(Date.now()-o.at>(k?65000:30000)?1e9:0)+(k?-o.ms:dist(o.p,stop))
+  choices.sort((a,b)=>rank(a)-rank(b))
+  if(choices.length){
+   autoRide=-1
+   track(choices[0],true)
+  }
+ }
+ if(activeList===k&&$('sheet').open)syncList?.()
  dirty=true
 },()=>layer===0&&!$('study').open&&!$('trip').open)
 controls.forEach((b,i)=>{
@@ -515,15 +540,15 @@ controls.forEach((b,i)=>{
  b.innerHTML='<svg viewBox="-16 -16 32 32"><path fill-rule="evenodd" d="'+paths[i]+'"/></svg>'+names[i]
  b.onclick=()=>directory(i)
 })
-$('sheet').addEventListener('close',()=>{activeList=null;$('content').replaceChildren()})
+$('sheet').addEventListener('close',()=>{if(!$('sheet').open){activeList=null;syncList=null;$('content').replaceChildren()}})
+let syncList
 function directory(k){
  activeList=k
  const q=el('input'),list=el('div'),more=btn('Show more',()=>{limit+=40;fill()}),src=el('p')
  q.placeholder=['Callsign, origin or destination','Vessel name or type','City or source'][k]
  q.type='text';q.setAttribute('aria-label',q.placeholder)
  let limit=40
- const rows=live.rows[k].filter(o=>fresh(o))
- if(k<2)rows.sort((a,b)=>k?((b.ms||0)-(a.ms||0)):(dist(a.p,center())-dist(b.p,center())))
+ let rows=[]
  const descriptions=[
  'Airline flights near the map center first. Route endpoints may be inferred. Data from planedata.io feeders, © The OpenSky Network.',
  'Baltic passenger and cargo AIS, plus Boston ferries in service. Fastest first. Fintraffic and MBTA.',
@@ -542,8 +567,15 @@ function directory(k){
   if(!matches.length)list.append(el('p',rows.length?'No match in the current reports.':live.status[k]||'Connecting…',rows.length?'':'awaiting'))
  }
  q.oninput=()=>{limit=40;fill()};q.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()}
- fill()
- sheet(names[k]+(rows.length?' · '+rows.length:''),src,...(rows.length?[q]:[]),list,more,btn('Refresh reports',()=>{live.retry();directory(k)}))
+ sheet(names[k],src,q,list,more,btn('Refresh reports',()=>{live.retry();syncList()}))
+ syncList=()=>{
+  const top=$('sheet').scrollTop
+  rows=live.rows[k].filter(o=>fresh(o))
+  if(k<2)rows.sort((a,b)=>k?((b.ms||0)-(a.ms||0)):(dist(a.p,center())-dist(b.p,center())))
+  $('heading').textContent=names[k]+(rows.length?' · '+rows.length:'')
+  fill();$('sheet').scrollTop=top
+ }
+ syncList()
 }
 function routeName(o){return o.from||o.to?' · '+(o.from||'?')+' → '+(o.to||'?'):''}
 function where(){
@@ -557,14 +589,15 @@ function clearTarget(){
  target=null;locked=false;oldPos=null;history=[];dirty=true
  resetMedia()
 }
-function track(o){
- leaveCity();clearTarget();selected=null;target=o;locked=true;edition=0;compare=false
+function track(o,direct=false){
+ autoRide=-1
+ landing=false;leaveCity();clearTarget();selected=null;target=o;locked=true;edition=0;compare=false
  if(o.k===2)loadCamera()
- else history=[{at:o.at,p:o.p}]
+ else history=o.k===1&&seaLog.has(o.id)?[...seaLog.get(o.id)]:[{at:o.at,p:o.p}]
  if(o.k===0)trail(o).then(points=>{
-  if(target?.id===o.id){history=[...points,...history];dirty=true}
+  if(target?.id===o.id){history=[...points.filter(x=>x.at<history[0].at),...history];dirty=true}
  }).catch(()=>{})
- fly(where(),[9.5,13.8,16][o.k])
+ if(direct)embark();else fly(where(),[9.5,13.8,16][o.k])
 }
 function symbol(p,o,size,selected=false){
  c.save();c.translate(...p)
@@ -575,6 +608,7 @@ function symbol(p,o,size,selected=false){
  c.restore()
 }
 function transport(){
+ if(landing)return
  // Prioritize cameras and vessels at low scale. Thin crowded air corridors
  // in screen space without inventing clusters at averaged coordinates.
  const spaced=new Map(),chosen=target&&project(where(),g),unit=cam.z<6?25:34
@@ -609,7 +643,7 @@ function transport(){
  }
  if(visible(chosen)){
   symbol(chosen,target,15,true)
-  const act=()=>target.k===2?showCamera():descend()
+  const act=()=>target.k===2?showCamera():embark()
   hit(chosen,act,23);tag(chosen,target.name,tint,0,40,act)
  }
 }
@@ -668,8 +702,9 @@ function leaveCity(){
  $('archive').hidden=false
  update()
 }
-function descend(manual=false){
+function descend(manual=false,chart=false){
  if(city){leaveCity();return}
+ if(!chart&&locked&&target?.k<2){embark();return}
  if(layer!==0)setView(0)
  stopReel();edition=0;compare=false;$('editions').hidden=true
  const focus=target&&locked?where():!target&&cam.z<=zoomMin+.03&&dist(center(),[-47,31])<100000?stop:center()
@@ -695,7 +730,7 @@ function descend(manual=false){
  else fly(focus,target?.k===0?14:16,open)
 }
 let serial=0
-$('dim').onclick=()=>{if(pending){pending=0;flight=null;update()}else descend()}
+$('dim').onclick=()=>{if(pending){pending=0;flight=null;update()}else descend(false,true)}
 function followFrame(t){
  if(!target||layer!==0||flight||active.size||t-tickTime<(reduced||target.k===2?1000:city?55:cam.z<6?450:80))return
  tickTime=t
@@ -722,6 +757,39 @@ if(['#planes','#ships','#cameras'].includes(location.hash))directory(['#planes',
 
 // The map owns the selection. The driving camera borrows a fixed point on
 // that map, then hands the car's actual position back on exit.
+if(autoRide>=0){
+ toast(autoRide?'Finding a moving ship…':'Finding a flight near Atlanta…')
+ document.addEventListener('pointerdown',()=>{autoRide=-1},{once:true,capture:true})
+ setTimeout(()=>{if(autoRide>=0){const k=autoRide;autoRide=-1;directory(k)}},16000)
+}
+const aboard=$('aboard')
+let voyage=null
+function leaveRide(){
+ voyage?.abort();voyage=null
+ if(aboard.open)aboard.close()
+ if(target){locked=true;[cam.lon,cam.lat]=where();cam.z=target.k?14:10;update()}
+}
+function embark(){
+ if(!target||target.k===2||voyage)return
+ $('notice').hidden=true
+ leaveCity();flight=null;locked=true;tiles.cancel()
+ const local=voyage=new AbortController()
+ $('helm').hidden=true;$('embarking').hidden=false
+ $('embarking').textContent='Opening 3D…';aboard.showModal()
+ import('./onboard.js').then(async({board})=>{
+  if(local.signal.aborted)return
+  await board(()=>({o:target,p:where(),history}),local.signal,reduced,p=>{leaveRide();beginDrive(p)})
+  if(local.signal.aborted)return
+  $('embarking').hidden=true;$('helm').hidden=false
+ }).catch(e=>{
+  if(local.signal.aborted)return
+  console.warn(e);local.abort()
+  $('embarking').textContent='Ride needs WebGL 2 and a connection. Return to the map to retry.'
+ })
+}
+$('disembark').onclick=leaveRide
+aboard.oncancel=e=>{e.preventDefault();leaveRide()}
+$('dropOff').onclick=()=>{const p=where();leaveRide();beginDrive(p)}
 const trip=$('trip')
 let session,driver
 function exitRoad(){
@@ -736,17 +804,16 @@ async function drive(ll,place=''){
  session?.abort()
  const local=session=new AbortController()
  driver=null
- $('cockpit').hidden=true;$('preparing').hidden=false;$('tryTrip').hidden=true
+ $('landings').replaceChildren();$('cockpit').hidden=true;$('preparing').hidden=false;$('tryTrip').hidden=true
  $('streetName').textContent=place||'Field drive';$('locality').textContent=fmt(ll)
  $('phase').textContent='Reading streets…'
  const timeout=setTimeout(()=>{
   if(local===session&&!driver){local.abort();fail('Slow connection. Tap to try again.')}
  },24000)
  function fail(text){
-  const away=text.startsWith('No mapped')
   $('phase').textContent=text
-  $('tryTrip').hidden=false;$('tryTrip').textContent=away?'Drive in Atlanta':'Try again'
-  $('tryTrip').onclick=()=>{if(away){exitRoad();clearTarget();beginDrive(stop)}else drive(ll,place)}
+  $('tryTrip').hidden=false;$('tryTrip').textContent='Try again'
+  $('tryTrip').onclick=()=>drive(ll,place)
  }
  try{
   const {ride}=await import('./ride.js')
@@ -760,15 +827,39 @@ async function drive(ll,place=''){
   driver=ready;$('cockpit').hidden=false;$('preparing').hidden=true
  }catch(e){
   if(!local.signal.aborted){
-   console.warn(e);local.abort()
-   fail(e.message.startsWith('No mapped')?e.message:'Road view needs a connection and WebGL 2.')
+   if(e.message.startsWith('No mapped')){
+    clearTimeout(timeout);await ashore(ll,local)
+   }else{
+    console.warn(e);local.abort()
+    fail('Road view needs a connection and WebGL 2.')
+   }
   }
  }finally{clearTimeout(timeout)}
 }
+async function ashore(ll,local){
+ const box=$('landings')
+ $('phase').textContent='Looking for mapped roads…'
+ const choose=()=>{exitRoad();clearTarget();landing=true;selected=null;fly(ll,7)}
+ box.append(btn('Choose on map',choose))
+ try{
+  const {findRoads}=await import('./roadfinder.js')
+  const options=await findRoads(ll,AbortSignal.any([local.signal,AbortSignal.timeout(35000)]))
+  if(local.signal.aborted)return
+  $('phase').textContent=options.length?'Nearby mapped roads':'No road found within 100 km'
+  for(const option of options.reverse()){
+   const length=option.distance<1000?Math.round(option.distance)+' m':(option.distance/1000).toFixed(1)+' km'
+   box.prepend(btn(option.name+' · '+length,()=>{exitRoad();beginDrive(option.p)}))
+  }
+ }catch(e){
+  if(local.signal.aborted)return
+  $('phase').textContent='Road search unavailable'
+  box.prepend(btn('Try again',()=>drive(ll)))
+ }
+}
 function beginDrive(forced){
- const p=forced||((cam.z<6&&!target)?stop:target&&locked?where():center())
+ const p=forced||((cam.z<6&&!target&&!landing)?stop:target&&locked?where():center())
  const place=dist(stop,p)<90?'At the Stop · Atlanta':target?.k===2?target.name:''
- flight=null;stopReel();leaveCity();release();$('editions').hidden=true
+ landing=false;flight=null;stopReel();leaveCity();release();$('editions').hidden=true
  if(cam.z<12||dist(center(),p)>1000)fly(p,16,()=>drive(p,place))
  else drive(p,place)
 }
@@ -776,3 +867,9 @@ $('returnMap').onclick=exitRoad
 trip.oncancel=e=>{e.preventDefault();exitRoad()}
 $('motor').onclick=()=>beginDrive()
 if(location.hash==='#drive')beginDrive(stop)
+if(location.hash.startsWith('#drive=')){
+ const parts=location.hash.slice(7).split(',')
+ const [lat,lon]=parts.map(Number)
+ if(parts.length===2&&parts.every(p=>p.trim())&&Math.abs(lat)<=84&&Math.abs(lon)<=180)beginDrive([lon,lat])
+ else toast('Use #drive=latitude,longitude')
+}

@@ -1,5 +1,5 @@
 // Observation times always come from the provider. No simulated fallback dots.
-import {lenses} from './lenses.js'
+import {lenses} from './lenses.js?v=coast2'
 import {jobs as vesselJobs,watchPort} from './vessels-live.js'
 import {D,wrap,clamp} from './earth.js'
 const commercial=/^(AAL|DAL|FFT|SWA|UAL|JBU|EIN|BAW|DLH|FIN|UAE|AFR|QFA|ACA|ANA|ASA|SAS|EZY|RYR|KLM|THY|JAL|SIA|QTR|ETD|CPA|CAL|CES|CCA|CSN|KAL|AAR|TAP|IBE|VLG|WZZ|EZU|NKS|WJA|SKW|RPA|ENY|EDV|JIA|PDT|JZA|HAL|VOZ|JST|ANZ|AXM|MAS|THA|AIC|IGO|ETH|SAA|KQA|RAM|MSR|SVA|AVA|CMP|TAM|LAN|GLO|AZU|AMX|VOI|VIV|SWR|AUA|LOT|BEL|ICE|VIR|NOS|EVA|VJC|HVN|AEE|TVF|KAC|FDB|UAX|SXS|PGT|FDX|UPS)[0-9]/
@@ -159,7 +159,8 @@ export function traffic(change,observing){
   if(document.hidden||!observing())return
   jobs.forEach(async([k,period,read],i)=>{
    const now=Date.now()
-   if(busy.has(i)||now-times[i]<(force?10000:period))return
+   const interval=k===2&&failed.has(i)?Math.min(period,60000):period
+   if(busy.has(i)||now-times[i]<(force?10000:interval))return
    times[i]=now;busy.add(i)
    try{groups[i]=await read();failed.delete(i)}catch{failed.add(i)}
    finally{busy.delete(i);rebuild(k)}

@@ -190,11 +190,11 @@ import {harbor,gate,spawn,approach} from './quay.js'
 
 import * as navCheck from './navigation.js'
 import {ports} from './ports.js'
-import {stations} from './lenses.js'
+import {lenses} from './lenses.js'
 import {observations} from './vessels-live.js'
 import {avio} from './traffic.js'
 {
- const directory=stations(JSON.parse(readFileSync(new URL('./lenses.json',import.meta.url),'utf8')))
+ const directory=await lenses()
  assert.equal(new Set(directory.map(o=>o.id)).size,1340)
  assert.ok(directory.every(o=>o.image.startsWith('https://')))
  assert.equal(ports.length,3396)

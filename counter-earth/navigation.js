@@ -1,7 +1,7 @@
 // Route lengths, taps, car and boarding stay in the same geographic coordinates.
 import {gap,turn,arc} from './course.js'
 import {clamp,wrap,D} from './earth.js'
-import {position,fresh} from './traffic.js?v=coast1'
+import {position,fresh} from './traffic.js?v=coast2'
 
 export function orderPorts(ports,here){
  return ports.map(([name,x,y])=>({name,p:[x,y],d:gap([x,y],here)}))

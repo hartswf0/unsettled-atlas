@@ -2,7 +2,7 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.modul
 import {clamp,D,wrap,stop} from './earth.js'
 import {R,ease,mix,turn,transfer,gap,arc} from './course.js'
 import {surface} from './surface.js'
-import {traffic,position,fresh,age,details,paths,colors,trail,cameraFrame} from './traffic.js?v=coast1'
+import {traffic,position,fresh,age,details,paths,colors,trail,cameraFrame} from './traffic.js?v=coast2'
 import {jet} from './jet.js'
 import {vessel} from './vessel.js'
 import {rover} from './rover.js'
@@ -10,7 +10,7 @@ import {quay,PORT,approach} from './quay.js'
 import {move} from './motion.js'
 import {nearest} from './district.js'
 import {ports} from './ports.js'
-import {orderPorts,reports,docked,withShips,requestRoute,guide,heading,ribbon,course,sample} from './navigation.js'
+import {orderPorts,reports,docked,withShips,requestRoute,guide,heading,ribbon,course,sample} from './navigation.js?v=coast2'
 
 
 const $=id=>document.getElementById(id), canvas=$('earth'),overlay=$('labels'),ctx=overlay.getContext('2d')
@@ -419,7 +419,7 @@ async function dropHere(p){
  try{
   await Promise.race([feeds.watchPort(destination.p),new Promise(resolve=>setTimeout(resolve,2800))])
   signal.throwIfAborted()
-  const [{roads},nav]=await Promise.all([import('./roam.js?v=coast1'),requestRoute(p,destination,reports(feeds.rows[1]),signal).catch(()=>null)])
+  const [{roads},nav]=await Promise.all([import('./roam.js?v=coast2'),requestRoute(p,destination,reports(feeds.rows[1]),signal).catch(()=>null)])
   signal.throwIfAborted()
   const patch=await roads(T,p,signal,nav)
   if(ctl.signal.aborted){patch.dispose();return}

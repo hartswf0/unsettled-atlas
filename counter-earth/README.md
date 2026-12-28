@@ -35,3 +35,17 @@ The 3D layer needs WebGL 2. Its buildings use mapped or estimated heights, with 
 - The first independent test exposed a below-ground view in Atlanta and an obstructed view in London. Flattening the local base and cutting away near buildings passed the second independent Street, Forward and Rise tests at both sites.
 - An implausible inland AIS report prompted a geographic and speed filter. No water mask or independent location verification is implied.
 - Checked moving DAL740 and Baltic Princess in 3D. Corrected the coordinate type in the camera distance check and watched the aircraft stay centered through a position update. Ground views can be sparse over oceans. Hardware phone performance and every coverage area remain untested.
+
+## Drive to the study
+
+Open [Drive Atlanta](./#drive). Hold GO until the car parks at the shelter, then tap **Enter At the Stop**. Release and press GO again to drive past. At another location choose Drive here in Observed. The car starts on a nearby mapped road, with the selected point fixed at the time you leave the globe. Map returns to the car's coordinates. Resume follow returns to the tracked object. Ships use the sea chart while locked.
+
+Hold the arrows to steer and REV to brake and reverse. A keyboard also works with the arrow keys or WASD. Drag to orbit the car, tap Above for a high view or tap the minimap for the neighborhood and your trail. Reset restores the start pose. Note adds a pin to Remembered. Notes survive the drive on this device. The car and route trace last for one drive.
+
+The local world uses OpenFreeMap vector tiles at zoom 14, a tangent plane scaled at the selected latitude, and a bounded 688 m square for the car. Roads must be within 210 m of the selected point. Sparse tiles, water, unavailable data or missing WebGL 2 can prevent entry. Return to the map to choose a new area. The ground is level, with modeled road widths, crosswalks, trees, building finishes and a hypothetical bus shelter. Buildings use mapped footprints and reported or estimated heights. Traffic rules, individual storefronts and actual curb conditions are outside the model. This is a study, not a navigation tool.
+
+### Validation
+
+- Tested the 393 px Atlanta approach, parking, steering away, note editor, overhead view and handoff to the study. Tested 360 px Piccadilly camera to car to map. Checked the coordinate conversion against decoded street tiles in both cities.
+- An independent playtest exposed lost travel time on slow frames. Input changes now advance the same clock as rendering. A ten-second straight run in the deterministic test covers 123.16 to 123.18 m across 0.5 to 120 frames per second. These are synthetic time steps, not measured device frame rates. The reviewer repeated the approach with one 4.5 second press and opened the study.
+- Rechecked the parked car after initializing suspension acceleration and tested wall contact, reverse, steering, parking assist and local coordinates across the date line. The browser test used mobile-sized frames. Physical phone performance and simultaneous multi-touch remain unverified.

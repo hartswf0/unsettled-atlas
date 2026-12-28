@@ -245,7 +245,7 @@ function refreshGround(){
  }
 }
 function frame(t){
- if(document.hidden||$('study').open){requestAnimationFrame(frame);return}
+ if(document.hidden||$('study').open||trip.open){requestAnimationFrame(frame);return}
  if(flight)flyStep(t);
  followFrame(t);
  if(city){
@@ -342,6 +342,8 @@ function panel(){
   for(const [i,b] of all('[data-layer]').entries())b.setAttribute('aria-pressed',layer===i);
   lastUI=key
  }
+ $('motor').hidden=layer!==0||!!flight||!!pending||!!target&&locked&&target.k===1
+ $('motor').textContent=cam.z<6&&!target?'Drive Atlanta':'Drive here'
  $('traffic').hidden=layer!==0
  controls.forEach((b,i)=>b.setAttribute('aria-pressed',target?.k===i))
  $('dim').textContent=city?'2D':pending?'…':'3D'
@@ -386,14 +388,14 @@ function recall(n,playing=false){
  if(!playing)stopReel();
  noteID=n.id;close();setView(2);edition=n.edition||0;compare=!!n.compare;wipe=n.wipe??.5;fly(n.p,Math.max(zoomMin,n.z))
 }
-function writeNote(){
- const p=center(),z=cam.z,d=edition;
+function writeNote(groundPoint,onSave){
+ const parked=Array.isArray(groundPoint);const p=parked?groundPoint:center(),z=parked?18:cam.z,d=parked?0:edition;
  const text=el('textarea');text.rows=4;text.maxLength=360;text.placeholder='I remember…';text.setAttribute('aria-label','Your memory');
  const saveBtn=btn('Pin this memory',()=>{
   if(!text.value.trim())return text.focus();
-  const n={p,z,edition:d,text:text.value.trim(),id:Date.now(),wipe,compare};notes.push(n);save();noteID=n.id;close();update();toast(volatile?'Kept for this session':'Saved on this device')
+  const n={p,z,edition:d,text:text.value.trim(),id:Date.now(),wipe,compare};notes.push(n);save();noteID=n.id;close();update();(parked?onSave:toast)(volatile?'Kept for this session':'Saved on this device')
  },'go');
- sheet('Leave a note',el('p',fmt(p)+' · '+editions[d].name),text,el('p','The center of the view is your pin. Text stays in this browser. Returning to a place requests map tiles for that area.'),saveBtn);text.focus()
+ sheet('Leave a note',el('p',fmt(p)+' · '+editions[d].name),text,el('p',parked?'Pin this memory at your car. Find it later in Remembered on this device.':'The center of the view is your pin. Text stays in this browser. Returning to a place requests map tiles for that area.'),saveBtn);text.focus()
 }
 function journal(){
  const rows=[el('p','Reopen a note to return to its place, scale and imagery edition. Your words stay on this device.'),btn('New note',()=>{close();writeNote()},'go')];
@@ -426,11 +428,11 @@ function info(){
  <p>What can a satellite tell you about the person who stopped here?</p>
  <h3>Move through the world</h3><p>Drag the globe, pinch to zoom or tap a glowing point. Use the search lens for coordinates. Tap the globe icon to return to orbit with the selected track.</p>
  <h3>Follow and descend</h3><p>Tap a yellow aircraft, blue vessel or pink camera. Busy areas show a selection. Search all the reports from the three buttons. Drag to pause following. Zoom out to see the trail. A solid line joins reported fixes. A dashed extension estimates motion at the last speed and course for up to 45 seconds in air or 90 seconds on water. After that, the estimate holds. Clear drops the selection.</p>
- <p>Tap 3D to tip into the terrain. From the initial globe it opens Atlanta. Drag, pinch and turn, or hold the arrows and Forward. Street lowers the viewpoint. Models mark ground tracks. Vehicle sizes, shapes and colors are illustrative. Close views flatten terrain and cut away buildings around the viewpoint. Buildings are modeled from map footprints and estimated heights. Current aerial imagery is used in 3D.</p>
+ <p>Choose Drive to take a survey car onto the nearest mapped road. Hold GO, steer with the arrows and hold REV to brake and reverse. On the Atlanta approach the car brakes once near the study. Release and press GO again to pass it. Drag to look around. Map returns to the parked coordinates. The model uses a flat neighborhood, simplified buildings, inferred heights, and illustrative planting and markings. Tap Note to leave a memory where you park. Tap 3D to tip into the terrain. From the initial globe it opens Atlanta. Drag, pinch and turn, or hold the arrows and Forward. Street lowers the viewpoint. Models mark ground tracks. Vehicle sizes, shapes and colors are illustrative. Close views flatten terrain and cut away buildings around the viewpoint. Buildings are modeled from map footprints and estimated heights. Current aerial imagery is used in 3D.</p>
  <h3>Traffic sources</h3><p>Airline callsigns from <a href="https://planedata.io/docs/api">planedata.io</a> feeders, © <a href="https://opensky-network.org/">The OpenSky Network</a>. Research and noncommercial use. Sampled every 25 seconds. Routes may be inferred. Reception varies. Never use this for navigation.</p>
  <p>Filtered Baltic passenger and cargo AIS reports and selected road cameras from <a href="https://www.digitraffic.fi/en/">Fintraffic / digitraffic.fi</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. AIS refreshes every minute. At sea, the 3D chart has a 100 m grid and rings at 100, 250, 500 and 1,000 m around the most recent fix. The gold line shows 90 seconds at reported course and speed. Flight grids are 1 km with a 45 second projection. Receiver reports can be wrong, even on land. The marine view excludes fixes outside 58–66.5° N, 16–30.5° E and unusually high vessel speeds. <a href="https://www.mbta.com/developers/v3-api">MBTA</a> Boston ferry positions refresh every 30 seconds when in service.</p>
  <p>Powered by TfL Open Data. London clips loop. Stills from <a href="https://apps.usgs.gov/hivis/">USGS</a>, <a href="https://cwwp2.dot.ca.gov/">Caltrans</a>, Fintraffic and <a href="https://data.gov.sg/datasets/d_6cdbbce28d5451a3618454407eab9b95/view">Singapore LTA</a>. Camera icons indicate sites. File age and availability are checked on selection. Individual files may be several minutes old.</p>
- <p>3D terrain from <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen / AWS</a>. Buildings and roads by <a href="https://openfreemap.org/">OpenFreeMap</a>, OpenMapTiles and © OpenStreetMap contributors. Rendered with MapLibre GL JS.</p>
+ <p>3D terrain from <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen / AWS</a>. Buildings and roads by <a href="https://openfreemap.org/">OpenFreeMap</a>, OpenMapTiles and © OpenStreetMap contributors. Rendered with MapLibre GL JS and Three.js.</p>
  <h3>Observed</h3><p>Green points show <a href="${usgs}">USGS earthquake reports</a> over the past day. The Atlanta reading comes from <a href="${nws}">NWS station KPDK</a>. Feeds refresh every five minutes while visible. Times belong to the sources.</p>
  <h3>Imagery</h3><p><a href="SOURCES.txt">Blue Marble</a> is a static composite. Close views request Esri World Imagery. Choose a release from <a href="https://livingatlas.arcgis.com/wayback/#mapCenter=${cam.lon}%2C${cam.lat}%2C17">World Imagery Wayback</a>. Drag the vertical line to compare the archive on the left with the latest mosaic on the right. The same photograph can appear in multiple releases.</p>
  <p>At the stop, Esri metadata at zoom 17 lists Microsoft (2011), Maxar (2022) and Nearmap (2025). Dates elsewhere vary. <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9">Esri and imagery contributors</a>.</p>
@@ -507,7 +509,7 @@ const live=traffic(k=>{
  }
  if(activeList===k&&$('sheet').open&&$('content').querySelector('.awaiting'))directory(k)
  dirty=true
-},()=>layer===0&&!$('study').open)
+},()=>layer===0&&!$('study').open&&!$('trip').open)
 controls.forEach((b,i)=>{
  b.style.color=colors[i]
  b.innerHTML='<svg viewBox="-16 -16 32 32"><path fill-rule="evenodd" d="'+paths[i]+'"/></svg>'+names[i]
@@ -717,3 +719,60 @@ if(location.hash==='#possible')setView(3);
 
 if(location.hash==='#3d')descend()
 if(['#planes','#ships','#cameras'].includes(location.hash))directory(['#planes','#ships','#cameras'].indexOf(location.hash))
+
+// The map owns the selection. The driving camera borrows a fixed point on
+// that map, then hands the car's actual position back on exit.
+const trip=$('trip')
+let session,driver
+function exitRoad(){
+ const p=driver?.coord()
+ session?.abort();session=null;driver=null
+ if(trip.open)trip.close()
+ if(p){cam.lon=p[0];cam.lat=p[1];cam.z=17;update()}
+ live.resume()
+}
+async function drive(ll,place=''){
+ if(!trip.open)trip.showModal()
+ session?.abort()
+ const local=session=new AbortController()
+ driver=null
+ $('cockpit').hidden=true;$('preparing').hidden=false;$('tryTrip').hidden=true
+ $('streetName').textContent=place||'Field drive';$('locality').textContent=fmt(ll)
+ $('phase').textContent='Reading streets…'
+ const timeout=setTimeout(()=>{
+  if(local===session&&!driver){local.abort();fail('Slow connection. Tap to try again.')}
+ },24000)
+ function fail(text){
+  const away=text.startsWith('No mapped')
+  $('phase').textContent=text
+  $('tryTrip').hidden=false;$('tryTrip').textContent=away?'Drive in Atlanta':'Try again'
+  $('tryTrip').onclick=()=>{if(away){exitRoad();clearTarget();beginDrive(stop)}else drive(ll,place)}
+ }
+ try{
+  const {ride}=await import('./ride.js')
+  if(local.signal.aborted)return
+  const ready=await ride(ll,local.signal,{
+   notes,place,reduced,
+   note(p,onSave){writeNote(p,onSave)},
+   arrive(){exitRoad();openStudy()}
+  })
+  if(local.signal.aborted)return
+  driver=ready;$('cockpit').hidden=false;$('preparing').hidden=true
+ }catch(e){
+  if(!local.signal.aborted){
+   console.warn(e);local.abort()
+   fail(e.message.startsWith('No mapped')?e.message:'Road view needs a connection and WebGL 2.')
+  }
+ }finally{clearTimeout(timeout)}
+}
+function beginDrive(forced){
+ const p=forced||((cam.z<6&&!target)?stop:target&&locked?where():center())
+ const place=dist(stop,p)<90?'At the Stop · Atlanta':target?.k===2?target.name:''
+ flight=null;stopReel();leaveCity();release();$('editions').hidden=true
+ if(cam.z<12||dist(center(),p)>1000)fly(p,16,()=>drive(p,place))
+ else drive(p,place)
+}
+$('returnMap').onclick=exitRoad
+trip.oncancel=e=>{e.preventDefault();exitRoad()}
+$('motor').onclick=()=>beginDrive()
+if(location.hash==='#drive')beginDrive(stop)

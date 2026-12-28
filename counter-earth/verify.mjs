@@ -54,3 +54,51 @@ for(const o of cameras){
  assert.ok(o.image.startsWith('https://')&&(!o.video||o.video.startsWith('https://')))
 }
 console.log('Commercial filters, expired fixes, dateline, motion caps, AIS bounds and',cameras.length,'camera sites passed.')
+
+import {frameAt,projectOn,startPose} from './district.js'
+import {move,contact,parking} from './motion.js'
+for(const ll of [stop,[179.999,72],[-179.999,-65],[0,0],[-.13484,51.5096]]){
+ const frame=frameAt(ll)
+ for(const pos of [[0,0],[-322,156],[344,-291]]){
+  const back=frame.local(frame.geo(pos))
+  assert.ok(Math.hypot(pos[0]-back[0],pos[1]-back[1])<.001)
+ }
+}
+const street={dx:1,dz:0,x:-77,z:1,width:10,len:160,cls:'secondary'}
+const area={roads:[street],blocked:(x,z)=>x< -50}
+assert.equal(projectOn(0,0,street).d,1)
+assert.equal(projectOn(100,1,street).x,83)
+const origin=startPose(area)
+assert.equal(origin.x,30)
+assert.equal(origin.accel,0)
+assert.equal(origin.z,1)
+for(const hz of [10,30,60,120]){
+ const car={...origin},assist={},land={atStop:true,sx:0,sz:0}
+ for(let i=0;i<6*hz;i++)move(car,{throttle:1,turn:0,brake:parking(car,land,assist)||assist.done},1/hz,area,[])
+ assert.ok(assist.done&&car.speed===0&&car.x>2&&car.x<5)
+ for(let i=0;i<hz;i++)move(car,{throttle:-1,turn:1},1/hz,area,[])
+ assert.ok(car.x>5&&car.speed<0&&car.yaw<origin.yaw)
+ const crash={...origin}
+ for(let i=0;i<10*hz;i++)move(crash,{throttle:1,turn:0},1/hz,area,[])
+ assert.ok(crash.speed===0&&crash.hit==='wall'&&crash.x>=-48.15)
+}
+assert.equal(contact(345,0,0,area,[]),'edge')
+assert.equal(contact(10,0,0,area,[[10,1,.3]]),'tree')
+console.log('Driving coordinates, stop assist, steering, reverse and collisions passed.')
+
+import {advance} from './motion.js'
+const road={roads:[{...street,x:-500,len:1000}],blocked:()=>false}
+const distances=[]
+for(const hz of [.5,1,5,30,60,120]){
+ const car={...origin},keys=new Map([[1,'go']]),land={atStop:true,sx:0,sz:0,obstacles:[]}
+ const run={...origin},assist={}
+ for(let i=0;i<10*hz;i++){
+  advance(car,1/hz,road,land,assist,keys,new Map())
+  advance(run,1/hz,road,{atStop:false,obstacles:[]},{},keys,new Map())
+ }
+ assert.ok(car.x>3&&car.x<5&&car.speed===0)
+ assert.ok(Math.abs(run.odo-(14.5*10-14.5**2/(2*4.8)))<.15)
+ distances.push(run.odo)
+}
+assert.ok(Math.max(...distances)-Math.min(...distances)<.1)
+console.log('10 seconds at 0.5 to 120 frames/s, distance in m',distances.map(m=>m.toFixed(2)))

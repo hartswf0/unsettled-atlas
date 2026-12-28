@@ -1,3 +1,5 @@
+import {traffic,trail,position,fresh,colors,names,age,details,paths,cameraFrame} from './traffic.js'
+import {makeCity,prepare} from './city.js'
 import {D,T,clamp,wrap,my,ilat,mx,mercLon,geom,project,unproject,solar,sunlight,renderer,stop} from './earth.js'
 import {photos,editions,feeds,refresh,usgs,nws} from './layers.js'
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)];
@@ -7,7 +9,7 @@ let w=0,h=0,ratio=1,g,render,dirty=true,tilesDirty=true,flight=null,active=new M
 let layer=0,edition=0,wipe=.5,compare=false,selected=null,noteID=null,tm=0,shift=0,branch=0,dest=1,animStart=0;
 let sky=solar(new Date()),sun,zoomMin=1,near=false,lastFrame=0,lastUI='',hits=[],tileState={},idleTimer,toastTimer,fast=false,prevSun=0;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const cam={lon:-76,lat:22,z:0},center=()=>[cam.lon,cam.lat],fmt=p=>Math.abs(p[1]).toFixed(4)+'°'+(p[1]<0?'S':'N')+'  '+Math.abs(p[0]).toFixed(4)+'°'+(p[0]<0?'W':'E');
+const cam={lon:-47,lat:31,z:0},center=()=>[cam.lon,cam.lat],fmt=p=>Math.abs(p[1]).toFixed(4)+'°'+(p[1]<0?'S':'N')+'  '+Math.abs(p[0]).toFixed(4)+'°'+(p[0]<0?'W':'E');
 const date=t=>new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC';
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<0?date(t):m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':date(t)};
 const dist=(a,b)=>12742000*Math.asin(Math.min(1,Math.hypot(Math.sin((a[1]-b[1])*D/2),Math.cos(a[1]*D)**.5*Math.cos(b[1]*D)**.5*Math.sin(wrap(a[0]-b[0])*D/2))));
@@ -22,11 +24,11 @@ const places=[['At the Stop · Atlanta',stop,17],['Piedmont Park',[-84.3735,33.7
 const stars=Array.from({length:580},(_,i)=>[(.5+.5*Math.sin(i*8378.23)*Math.cos(i*4.57))*1.5-.25,((i*1.6180339887)%1),.25+(i%8)/11]);
 function resize(){
  const old=zoomMin;w=main.clientWidth;h=main.clientHeight;ratio=Math.min(2,devicePixelRatio||1,Math.sqrt(3900000/(w*h)));
- for(const el of main.querySelectorAll('canvas')){el.width=Math.round(w*ratio);el.height=Math.round(h*ratio)}
+ for(const el of main.querySelectorAll(':scope > canvas')){el.width=Math.round(w*ratio);el.height=Math.round(h*ratio)}
  for(const ctx of [base,c])ctx.setTransform(ratio,0,0,ratio,0,0);
  zoomMin=Math.log2(Math.min(w*.405,h*.412)*T/256);
  if(cam.z<=old+.01||!g)cam.z=zoomMin;
- if(flight?.orbit)flight.z=zoomMin;
+ if(flight?.orbit)flight.z=zoomMin;city?.resize();
  update()
 }
 function update(){
@@ -61,23 +63,30 @@ function flyStep(t){
  update()
 }
 function zoomAt(value,x=w/2,y=h/2){
+ pending=0
+ if(!active.size&&value>cam.z&&value>=17.5&&layer===0&&!edition&&!compare&&$('editions').hidden){flight=null;descend(true);return}
  flight=null;const a=unproject(x,y,g);cam.z=value;update();
- if(a&&cam.z>zoomMin+.15){
+ if(!locked&&a&&cam.z>zoomMin+.15){
   const b=unproject(x,y,g);
   if(b){cam.lon+=wrap(a[0]-b[0]);cam.lat=ilat(my(cam.lat)+my(a[1])-my(b[1]));update()}
  }
  moving()
 }
 function pan(dx,dy){
+ if(target)release();
  if(cam.z>=6){cam.lon-=dx/g.world*360;cam.lat=ilat(g.cy-dy/g.world)}
  else{cam.lon-=dx/g.r/D/Math.max(.35,g.ca);cam.lat+=dy/g.r/D}
  update();moving()
 }
-function orbit(){selected=null;fly([cam.lon,clamp(cam.lat,-66,66)],zoomMin)}
+function orbit(){
+ leaveCity();selected=null
+ if(target){locked=true;fly(where(),zoomMin)}
+ else fly([cam.lon,clamp(cam.lat,-66,66)],zoomMin)
+}
 function stopZoom(){return Math.min(16.4,Math.log2(Math.min((w-86)/1250,(h-90)/975)*33322000/256))}
-function visit(){selected=null;fly(stop,layer===3?stopZoom():17)}
+function visit(){leaveCity();clearTarget();selected=null;fly(stop,layer===3?stopZoom():17)}
 function setView(n){
- layer=n;selected=null;lastUI='';dirty=true;animStart=performance.now();
+ leaveCity();clearTarget();layer=n;live.resume();selected=null;lastUI='';dirty=true;animStart=performance.now();
  if(n===3){compare=false;$('editions').hidden=true;if(!near||Math.abs(cam.z-stopZoom())>.35)visit()}
  if(n===2&&notes.length&&!noteID)noteID=notes.find(n=>dist(n.p,center())<60)?.id;
  if(n!==1){shift=0;sky=solar(new Date())}
@@ -141,7 +150,7 @@ function tremors(){
   const r=clamp(q.mag-1,2.6,7);
   const s=(tm/3200+(q.time%997)/997)%1;
   if(!reduced&&q.mag>=4.4)dot(p,r+s*11,null,'rgba(124,252,214,'+(1-s)*.78+')',1.4);
-  dot(p,r,ice,black,1.2);hit(p,()=>{selected=q;lastUI='';panel()},14)
+  dot(p,r,ice,black,1.2);hit(p,()=>{clearTarget();selected=q;lastUI='';panel()},14)
  }
  if(selected){const p=project(selected.p,g);if(visible(p)){dot(p,12,null,white,2);tag(p,'M '+selected.mag.toFixed(1),ice)}}
 }
@@ -186,16 +195,16 @@ function road(){
 }
 function renderMarks(){
  c.clearRect(0,0,w,h);hits=[];grid();
- if(layer===0)tremors();
+ if(layer===0){tremors();transport()}
  if(layer===1)daylight();
  if(layer===3)road();
- waypoint();
+ if(!target&&(layer!==0||cam.z>=5.8))waypoint();
  if(edition&&compare&&cam.z>=6){
   const x=wipe*w;
   if(x>88)tag([Math.min(66,x/2),h-57],editions[edition].name+' ed.',white,0,0);
   if(w-x>126)tag([w-105,h-57],'Latest',white,0,0)
  }
- if(layer===2||(!near&&cam.z>=6)){
+ if(!target&&(layer===2||(!near&&cam.z>=6))){
   const x=w*.5,y=h*.5;
   for(const [a,b] of [[0,1],[0,-1],[1,0],[-1,0]]){const l=[5,13].map(k=>[x+a*k,y+b*k]);line(l,black,3);line(l,white,1)}
  }
@@ -238,6 +247,15 @@ function refreshGround(){
 function frame(t){
  if(document.hidden||$('study').open){requestAnimationFrame(frame);return}
  if(flight)flyStep(t);
+ followFrame(t);
+ if(city){
+  if(dirty){
+   $('coord').textContent=fmt(center());$('alt').textContent=cam.z>19?'3D · STREET':target?.k===0&&locked?'3D · GROUND TRACK':target?.k===1&&locked&&cam.z>13?'3D · 100 m GRID':'3D · MAP'
+   $('low').textContent=cam.z>19?'Rise':'Street'
+   panel();dirty=false
+  }
+  requestAnimationFrame(frame);return
+ }
  if(t-prevSun>30000){prevSun=t;dirty=true}
  const change=dirty||tilesDirty;
  if(dirty){
@@ -252,7 +270,7 @@ function frame(t){
   panel();dirty=false;
  }
  if(tilesDirty){refreshGround();tilesDirty=false}
- if(change||(!reduced&&t-lastFrame>33&&(layer===3||layer===0||visible(project(stop,g))))){
+ if(change||(!reduced&&t-lastFrame>(layer===0?100:33)&&(layer===3||layer===0||visible(project(stop,g))))){
   tm=t;renderMarks();lastFrame=t
  }
  requestAnimationFrame(frame)
@@ -287,14 +305,20 @@ function panel(){
  const chosen=notes.find(n=>n.id===noteID),state=branch===2?south:north,route=(branch?state.after:state.before[0])[dest];
  if(layer===0){
   more='Reports';fn=reports;
-  if(selected){
+  if(target){
+   const o=target,estimate=position(o)!==o.p
+   kind=(o.k===2?o.provider:!fresh(o)?'STALE':locked?'Following':'Paused')+' · '+o.name+routeName(o)
+   reading=o.k===2?cameraLabel()+' · Tap to enlarge':details(o)+(estimate?(Date.now()-o.at>(o.k?90000:45000)?' · Estimate held':' · Estimated'):'')
+   if(o.k===2&&monitor.querySelector('span').textContent!==cameraLabel())monitor.querySelector('span').textContent=cameraLabel()
+   more='Clear ×';fn=()=>{flight=null;pending=0;leaveCity();clearTarget();update()}
+  }else if(selected){
    reading=selected.place+' · '+ago(selected.time);kind='USGS · M '+selected.mag.toFixed(1);
    more='Go to event';fn=()=>{fly(selected.p,9);selected=null}
   }else if(near){
    kind='NWS · KPDK · 14 km away';reading=statusWeather()
   }else{
-   kind='USGS · M2.5+ · 24 h';
-   reading=feeds.generated?feeds.quakes.length+' earthquakes worldwide · '+(feeds.quakeStatus==='unavailable'?'Last update ':'Updated ')+ago(feeds.generated):feeds.quakeStatus?'Feed unavailable. Retry in Reports.':'Checking earthquake reports…'
+   kind='Tap a symbol to follow';
+   reading=city?'Drag to explore. Hold Forward to move.':live.rows.map((r,i)=>(r.length?r.length.toLocaleString('en-US'):live.status[i]==='Feed unavailable'?'Offline':live.status[i]==='No recent fixes'?'0':'…')+' '+['planes','ships','cams'][i]).join(' · ')
   }
  }else if(layer===1){
   kind='Solar model · '+(shift?date(Date.now()+shift*60000).slice(11,16)+' UTC':'Now');
@@ -311,14 +335,18 @@ function panel(){
   extra=()=>{const box=el('div');
    box.append(el('span','Three stops build a road to the first requested pin.','meta'),selectGroup(['No build','North first','South first'],branch,i=>{branch=i;animStart=tm;if(!near||Math.abs(cam.z-stopZoom())>.3)visit();update()}));return box}
  }
- $('reading').textContent=reading;$('kind').textContent=kind;$('more').textContent=more;$('more').onclick=fn;
+ if($('reading').textContent!==reading)$('reading').textContent=reading;$('kind').textContent=kind;$('more').textContent=more;$('more').onclick=fn;
  const key=[layer,branch].join();
  if(lastUI!==key){
   $('actions').replaceChildren(...(extra?[extra()]:[]));
   for(const [i,b] of all('[data-layer]').entries())b.setAttribute('aria-pressed',layer===i);
   lastUI=key
  }
- $('fly').textContent=reel?'Stop replay':flight?'Stop flight':near?'Enter At the Stop':'Fly to At the Stop';
+ $('traffic').hidden=layer!==0
+ controls.forEach((b,i)=>b.setAttribute('aria-pressed',target?.k===i))
+ $('dim').textContent=city?'2D':pending?'…':'3D'
+ $('dim').setAttribute('aria-label',city?'Return to flat map':pending?'Cancel 3D':'Enter 3D')
+ $('fly').textContent=reel?'Stop replay':flight?'Stop flight':target?(!locked?'Resume follow':city?'Back to map':target.k===2?'Explore in 3D':'Follow in 3D'):near?'Enter At the Stop':city?'Back to map':'Fly to At the Stop';
  $('archive').querySelector('span').textContent=compare?'Compare':edition?editions[edition].name+' ed.':'Imagery';
  $('archive').setAttribute('aria-pressed',!!edition);
  if(!$('editions').hidden)dates()
@@ -328,7 +356,7 @@ function reports(){
  const weather=btn('Atlanta · '+statusWeather(),()=>{close();visit()},'item');
  const rows=[refreshBtn,el('h3','DeKalb–Peachtree Airport'),weather,el('p',feeds.station?date(feeds.station.time)+' · NWS station KPDK, about 14 km from the stop.':'No station reading received.'),el('h3','USGS · past 24 hours'),el('p',feeds.generated?'Feed generated '+date(feeds.generated)+'. Tap a report to visit its epicenter.':'Waiting for a current feed. No substitute events are shown.')];
  for(const q of feeds.quakes){
-  const b=btn('M '+q.mag.toFixed(1)+' · '+q.place,()=>{close();selected=q;fly(q.p,9)},'item');
+  const b=btn('M '+q.mag.toFixed(1)+' · '+q.place,()=>{close();leaveCity();clearTarget();selected=q;fly(q.p,9)},'item');
   b.append(el('span',date(q.time)+' · depth '+q.p[2].toFixed(1)+' km','meta'));rows.push(b)
  }
  sheet('Reports',...rows)
@@ -341,9 +369,10 @@ function dates(){
  for(let b of all('[data-ed]'))b.setAttribute('aria-pressed',+b.dataset.ed===edition)
 }
 function archive(pair=false){
+ pending=0;if(target)release();
  if(!pair&&!$('editions').hidden){$('editions').hidden=true;return}
  if(pair){edition=1;compare=true;wipe=.5}
- if(cam.z<6)fly(pair&&cam.z<=zoomMin+.03&&dist(center(),[-76,22])<10?stop:center(),pair?17:7);
+ if(cam.z<6)fly(pair&&cam.z<=zoomMin+.03&&dist(center(),[-47,31])<10?stop:center(),pair?17:7);
  $('editions').hidden=false;dates();update()
 }
 let reel=null;
@@ -386,7 +415,7 @@ function search(){
   list.replaceChildren();
   if(!options.length)list.append(el('p','Try Atlanta, Cairo, or a latitude and longitude between 84° S and 84° N.'));
   for(const [name,p,z] of options){
-   const b=btn(name,()=>{close();selected=null;if(layer===3)setView(0);fly(p,z)},'item');b.append(el('span',fmt(p),'meta'));list.append(b)
+   const b=btn(name,()=>{close();leaveCity();clearTarget();selected=null;if(layer===3)setView(0);fly(p,z)},'item');b.append(el('span',fmt(p),'meta'));list.append(b)
   }
  }
  input.oninput=results;input.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()};
@@ -395,7 +424,13 @@ function search(){
 function info(){
  const copy=el('div');copy.innerHTML=`
  <p>What can a satellite tell you about the person who stopped here?</p>
- <h3>Move through the world</h3><p>Drag the globe, pinch to zoom or tap a glowing point. Use the search lens for coordinates. Tap the globe icon to return to orbit.</p>
+ <h3>Move through the world</h3><p>Drag the globe, pinch to zoom or tap a glowing point. Use the search lens for coordinates. Tap the globe icon to return to orbit with the selected track.</p>
+ <h3>Follow and descend</h3><p>Tap a yellow aircraft, blue vessel or pink camera. Busy areas show a selection. Search all the reports from the three buttons. Drag to pause following. Zoom out to see the trail. A solid line joins reported fixes. A dashed extension estimates motion at the last speed and course for up to 45 seconds in air or 90 seconds on water. After that, the estimate holds. Clear drops the selection.</p>
+ <p>Tap 3D to tip into the terrain. From the initial globe it opens Atlanta. Drag, pinch and turn, or hold the arrows and Forward. Street lowers the viewpoint. Models mark ground tracks. Vehicle sizes, shapes and colors are illustrative. Close views flatten terrain and cut away buildings around the viewpoint. Buildings are modeled from map footprints and estimated heights. Current aerial imagery is used in 3D.</p>
+ <h3>Traffic sources</h3><p>Airline callsigns from <a href="https://planedata.io/docs/api">planedata.io</a> feeders, © <a href="https://opensky-network.org/">The OpenSky Network</a>. Research and noncommercial use. Sampled every 25 seconds. Routes may be inferred. Reception varies. Never use this for navigation.</p>
+ <p>Filtered Baltic passenger and cargo AIS reports and selected road cameras from <a href="https://www.digitraffic.fi/en/">Fintraffic / digitraffic.fi</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. AIS refreshes every minute. At sea, the 3D chart has a 100 m grid and rings at 100, 250, 500 and 1,000 m around the most recent fix. The gold line shows 90 seconds at reported course and speed. Flight grids are 1 km with a 45 second projection. Receiver reports can be wrong, even on land. The marine view excludes fixes outside 58–66.5° N, 16–30.5° E and unusually high vessel speeds. <a href="https://www.mbta.com/developers/v3-api">MBTA</a> Boston ferry positions refresh every 30 seconds when in service.</p>
+ <p>Powered by TfL Open Data. London clips loop. Stills from <a href="https://apps.usgs.gov/hivis/">USGS</a>, <a href="https://cwwp2.dot.ca.gov/">Caltrans</a>, Fintraffic and <a href="https://data.gov.sg/datasets/d_6cdbbce28d5451a3618454407eab9b95/view">Singapore LTA</a>. Camera icons indicate sites. File age and availability are checked on selection. Individual files may be several minutes old.</p>
+ <p>3D terrain from <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen / AWS</a>. Buildings and roads by <a href="https://openfreemap.org/">OpenFreeMap</a>, OpenMapTiles and © OpenStreetMap contributors. Rendered with MapLibre GL JS.</p>
  <h3>Observed</h3><p>Green points show <a href="${usgs}">USGS earthquake reports</a> over the past day. The Atlanta reading comes from <a href="${nws}">NWS station KPDK</a>. Feeds refresh every five minutes while visible. Times belong to the sources.</p>
  <h3>Imagery</h3><p><a href="SOURCES.txt">Blue Marble</a> is a static composite. Close views request Esri World Imagery. Choose a release from <a href="https://livingatlas.arcgis.com/wayback/#mapCenter=${cam.lon}%2C${cam.lat}%2C17">World Imagery Wayback</a>. Drag the vertical line to compare the archive on the left with the latest mosaic on the right. The same photograph can appear in multiple releases.</p>
  <p>At the stop, Esri metadata at zoom 17 lists Microsoft (2011), Maxar (2022) and Nearmap (2025). Dates elsewhere vary. <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9">Esri and imagery contributors</a>.</p>
@@ -406,21 +441,21 @@ function info(){
  for(let a of copy.querySelectorAll('a')){a.target='_blank';a.rel='noopener'}
  sheet('Counter Earth',btn('Retry missing tiles',()=>{tiles.retry();close()}),copy)
 }
-$('fly').onclick=()=>{if(reel){stopReel();flight=null;update();return}if(flight){flight=null;tiles.cancel();update()}else near?openStudy():visit()};
+$('fly').onclick=()=>{if(reel){stopReel();flight=null;update();return}if(flight){flight=null;pending=0;release();tiles.cancel();update()}else if(target){if(!locked)resume();else descend()}else near?openStudy():city?leaveCity():visit()};
 $('info').onclick=info;$('find').onclick=search;
 $('archive').onclick=()=>archive();$('done').onclick=()=>$('editions').hidden=true;
 $('compare').onchange=()=>{compare=$('compare').checked;wipe=.5;update()};
 $('divider').oninput=e=>{wipe=e.target.value/100;update()};
 all('[data-ed]').forEach(b=>b.onclick=()=>{edition=+b.dataset.ed;if(!edition)compare=false;if(cam.z<6&&!flight){fly(center(),7);$('editions').hidden=false}update()});
 all('[data-layer]').forEach(b=>b.onclick=()=>{flight=null;$('editions').hidden=true;setView(+b.dataset.layer)});
-$('orbit').onclick=orbit;$('plus').onclick=()=>zoomAt(cam.z+1);$('minus').onclick=()=>zoomAt(cam.z-1);
+$('orbit').onclick=orbit;$('plus').onclick=()=>city?city.zoom(1):zoomAt(cam.z+1);$('minus').onclick=()=>city?city.zoom(-1):zoomAt(cam.z-1);
 function pointer(e){const b=canvas.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
 function fingers(){
  const [a,b]=[...active.values()];if(!b)return {x:a[0],y:a[1]};
  return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.max(2,Math.hypot(a[0]-b[0],a[1]-b[1]))}
 }
 canvas.onpointerdown=e=>{
- if(e.button>0)return;flight=null;tiles.cancel();canvas.setPointerCapture(e.pointerId);active.set(e.pointerId,pointer(e));
+ if(e.button>0)return;pending=0;flight=null;tiles.cancel();canvas.setPointerCapture(e.pointerId);active.set(e.pointerId,pointer(e));
  gesture={...fingers(),moved:active.size>1};dirty=true
 };
 canvas.onpointermove=e=>{
@@ -429,15 +464,16 @@ canvas.onpointermove=e=>{
  const a=fingers(),dx=a.x-gesture.x,dy=a.y-gesture.y;
  if(!gesture.moved&&Math.hypot(dx,dy)<4)return;
  if(gesture.d&&a.d)zoomAt(cam.z+Math.log2(a.d/gesture.d),a.x,a.y);
- pan(dx,dy);gesture={...a,moved:true}
+ if(!gesture.d||!locked)pan(dx,dy);gesture={...a,moved:true,pinched:gesture.pinched||!!a.d}
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
  if(!active.delete(e.pointerId))return;
  if(!gesture.moved&&e.type==='pointerup'){
-  const [x,y]=pointer(e),mark=hits.slice().reverse().find(o=>Math.abs(x-o.p[0])<o.rx&&Math.abs(y-o.p[1])<o.ry);
-  if(mark)mark.act();else{const p=unproject(x,y,g);if(p){if(layer===2)noteID=null;selected=null;fly(p,cam.z)}}
+  const [x,y]=pointer(e),mark=hits.slice().reverse().filter(o=>Math.abs(x-o.p[0])<o.rx&&Math.abs(y-o.p[1])<o.ry).sort((a,b)=>Math.hypot(a.p[0]-x,a.p[1]-y)-Math.hypot(b.p[0]-x,b.p[1]-y))[0];
+  if(mark)mark.act();else{if(target)release();const p=unproject(x,y,g);if(p){if(layer===2)noteID=null;selected=null;fly(p,cam.z)}}
  }
- gesture=active.size?{...fingers(),moved:true}:null
+ if(gesture.pinched&&!active.size&&e.type==='pointerup'&&cam.z>=17.5&&layer===0&&!edition&&!compare&&$('editions').hidden)descend(true)
+ gesture=active.size?{...fingers(),moved:true,pinched:gesture.pinched}:null
 };
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(cam.z-clamp(e.deltaY*.004,-1,1),...pointer(e))},{passive:false});
 canvas.onkeydown=e=>{
@@ -450,6 +486,225 @@ document.addEventListener('pointerdown',e=>{if(reel&&e.target!==$('fly'))stopRee
 document.addEventListener('keydown',()=>{if(reel)stopReel()},true);
 window.onblur=()=>{active.clear();gesture=null};
 window.onpageshow=()=>{tiles.retry();update()};
+let target=null,locked=false,history=[],city=null,pending=0,activeList=null,tickTime=0,latest=0,oldPos=null
+const icons=paths.map(s=>new Path2D(s)),monitor=$('monitor')
+const controls=all('#traffic button')
+const live=traffic(k=>{
+ if(k<2){
+  const now=Date.now()
+  const priority=o=>(now-o.at<(k?85000:35000)?1:0)+(k&&o.ms>1?2:0)+(k&&o.ms>1&&o.type==='Passenger'?.5:0)
+  live.rows[k].sort((a,b)=>priority(b)-priority(a))
+ }
+ if(target?.k===k){
+  const found=live.rows[k].find(o=>o.id===target.id)
+  if(found&&(!target.at||found.at>target.at)){
+   if(k!==2){
+    oldPos=where();latest=Date.now()
+    history.push({at:found.at,p:found.p});if(history.length>1500)history.shift()
+   }
+   target=found
+  }
+ }
+ if(activeList===k&&$('sheet').open&&$('content').querySelector('.awaiting'))directory(k)
+ dirty=true
+},()=>layer===0&&!$('study').open)
+controls.forEach((b,i)=>{
+ b.style.color=colors[i]
+ b.innerHTML='<svg viewBox="-16 -16 32 32"><path fill-rule="evenodd" d="'+paths[i]+'"/></svg>'+names[i]
+ b.onclick=()=>directory(i)
+})
+$('sheet').addEventListener('close',()=>{activeList=null;$('content').replaceChildren()})
+function directory(k){
+ activeList=k
+ const q=el('input'),list=el('div'),more=btn('Show more',()=>{limit+=40;fill()}),src=el('p')
+ q.placeholder=['Callsign, origin or destination','Vessel name or type','City or source'][k]
+ q.type='text';q.setAttribute('aria-label',q.placeholder)
+ let limit=40
+ const rows=live.rows[k].filter(o=>fresh(o))
+ if(k<2)rows.sort((a,b)=>k?((b.ms||0)-(a.ms||0)):(dist(a.p,center())-dist(b.p,center())))
+ const descriptions=[
+ 'Airline flights near the map center first. Route endpoints may be inferred. Data from planedata.io feeders, © The OpenSky Network.',
+ 'Baltic passenger and cargo AIS, plus Boston ferries in service. Fastest first. Fintraffic and MBTA.',
+ 'Public views from fixed cameras. Tap the preview to enlarge it. London also offers short clips.'
+ ]
+ src.textContent=descriptions[k]
+ function fill(){
+  const query=q.value.trim().toLowerCase()
+  list.replaceChildren()
+  const matches=rows.filter(o=>[o.name,o.type,o.from,o.to,o.provider].join(' ').toLowerCase().includes(query))
+  for(const o of matches.slice(0,limit)){
+   const b=btn(o.name+routeName(o),()=>{close();track(live.rows[k].find(x=>x.id===o.id)||o)},'item')
+   b.append(el('span',details(o),'meta'));list.append(b)
+  }
+  more.hidden=matches.length<=limit
+  if(!matches.length)list.append(el('p',rows.length?'No match in the current reports.':live.status[k]||'Connecting…',rows.length?'':'awaiting'))
+ }
+ q.oninput=()=>{limit=40;fill()};q.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()}
+ fill()
+ sheet(names[k]+(rows.length?' · '+rows.length:''),src,...(rows.length?[q]:[]),list,more,btn('Refresh reports',()=>{live.retry();directory(k)}))
+}
+function routeName(o){return o.from||o.to?' · '+(o.from||'?')+' → '+(o.to||'?'):''}
+function where(){
+ const p=position(target)
+ if(!oldPos||reduced||Date.now()-latest>=1600)return p
+ const u=smooth((Date.now()-latest)/1600)
+ return [wrap(oldPos[0]+wrap(p[0]-oldPos[0])*u),mix(oldPos[1],p[1],u)]
+}
+function release(){locked=false;dirty=true}
+function clearTarget(){
+ target=null;locked=false;oldPos=null;history=[];dirty=true
+ resetMedia()
+}
+function track(o){
+ leaveCity();clearTarget();selected=null;target=o;locked=true;edition=0;compare=false
+ if(o.k===2)loadCamera()
+ else history=[{at:o.at,p:o.p}]
+ if(o.k===0)trail(o).then(points=>{
+  if(target?.id===o.id){history=[...points,...history];dirty=true}
+ }).catch(()=>{})
+ fly(where(),[9.5,13.8,16][o.k])
+}
+function symbol(p,o,size,selected=false){
+ c.save();c.translate(...p)
+ if(o.k!==2)c.rotate((o.course??o.heading??0)*D)
+ if(selected)dot([0,0],21,'#04111dec',colors[o.k],1.6)
+ else if(o.k!==0)dot([0,0],size+3,'#05121aef',colors[o.k]+'99',1)
+ c.scale(size/12,size/12);c.lineJoin='round';c.strokeStyle=black;c.lineWidth=3.4;c.stroke(icons[o.k]);c.fillStyle=colors[o.k];c.fill(icons[o.k],'evenodd')
+ c.restore()
+}
+function transport(){
+ // Prioritize cameras and vessels at low scale. Thin crowded air corridors
+ // in screen space without inventing clusters at averaged coordinates.
+ const spaced=new Map(),chosen=target&&project(where(),g),unit=cam.z<6?25:34
+ for(const k of [1,2,0]){
+  for(const o of live.rows[k]){
+   if(o.id===target?.id||!fresh(o))continue
+   const p=project(o.p,g)
+   if(!visible(p,0)||chosen&&Math.hypot(p[0]-chosen[0],p[1]-chosen[1])<47)continue
+   const x=Math.floor(p[0]/unit),y=Math.floor(p[1]/unit),idx=x+y*10000
+   let overlap=false
+   for(let j=-1;j<=1&&!overlap;j++)for(let i=-1;i<=1;i++){
+    const q=spaced.get(idx+j*10000+i)
+    if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<unit){overlap=true;break}
+   }
+   if(overlap)continue
+   spaced.set(idx,p);symbol(p,o,k===0&&cam.z<6?8:11)
+   hit(p,()=>track(o),18)
+  }
+ }
+ if(!target)return
+ const tint=colors[target.k]
+ if(history.length){
+  let last=null,prev=null
+  const points=[]
+  for(const item of history){
+   const p=project(item.p,g)
+   if(prev&&p&&(Math.abs(prev[0]-p[0])>g.world/2||item.at-last>360000))points.push(null)
+   points.push(p);last=item.at;prev=p
+  }
+  line(points,black,4);line(points,tint,2)
+  if(prev&&chosen&&Math.abs(prev[0]-chosen[0])<g.world/2){line([prev,chosen],tint,2,[4,5]);if(visible(prev))dot(prev,4,tint,black,1)}
+ }
+ if(visible(chosen)){
+  symbol(chosen,target,15,true)
+  const act=()=>target.k===2?showCamera():descend()
+  hit(chosen,act,23);tag(chosen,target.name,tint,0,40,act)
+ }
+}
+let mediaKey=0,mediaURL='',mediaAt=0,mediaState='',mediaClip=false,nextFrame=0
+function resetMedia(){
+ mediaKey++;monitor.hidden=true;monitor.querySelector('video,img')?.remove()
+ if(mediaURL)URL.revokeObjectURL(mediaURL)
+ mediaURL='';mediaAt=0;nextFrame=0;mediaState=''
+}
+function cameraLabel(){
+ return mediaState||(mediaClip?'Clip':'Photo')+' · '+age(mediaAt)
+}
+async function loadCamera(clip=!!target?.video){
+ const o=target,key=++mediaKey
+ if(o?.k!==2)return
+ monitor.hidden=false;nextFrame=Infinity
+ if(!mediaURL)mediaState='Opening camera…'
+ monitor.querySelector('span').textContent=cameraLabel()
+ try{
+  const frame=await cameraFrame(o,clip)
+  if(key!==mediaKey){URL.revokeObjectURL(frame.url);return}
+  const node=el(clip?'video':'img')
+  if(clip){node.muted=true;node.playsInline=true;node.autoplay=true;node.loop=true}
+  else node.alt=o.name
+  node.onerror=()=>{if(key===mediaKey){if(clip)loadCamera(false);else{mediaState='Image unavailable';dirty=true}}}
+  node.src=frame.url
+  monitor.querySelector('img,video')?.remove()
+  if(mediaURL)URL.revokeObjectURL(mediaURL)
+  mediaURL=frame.url;mediaAt=frame.at;mediaState='';mediaClip=clip
+  monitor.prepend(node)
+ }catch{
+  if(key!==mediaKey)return
+  if(clip)return loadCamera(false)
+  mediaState=mediaURL?'Last file · '+age(mediaAt):'Feed unavailable'
+ }
+ nextFrame=Date.now()+o.refresh*1000;dirty=true
+}
+function showCamera(){
+ if(!target||target.k!==2)return
+ const node=monitor.querySelector('img,video')?.cloneNode(true)
+ if(node){node.className='feedview';if(node.tagName==='VIDEO'){node.muted=true;node.controls=true;node.playsInline=true}}
+ sheet(target.name,...(node?[node]:[]),el('p',target.provider+' · '+cameraLabel()+(mediaAt?' · '+date(mediaAt):'')+'. '+(mediaClip?'This short clip loops. ':'')+'File times can differ from capture times.'),
+ btn('Refresh view',()=>{close();loadCamera()}),btn('View in 3D',()=>{close();if(!city)descend();else resume()},'go'))
+}
+monitor.onclick=showCamera
+function resume(){
+ if(city&&target.k===0&&cam.z>17.7){leaveCity();cam.z=14;update();locked=true;descend();return}
+ locked=true;dirty=true
+ if(!city)fly(where(),Math.max(cam.z,[9.5,13.8,16][target.k]))
+}
+function leaveCity(){
+ pending=0
+ if(!city)return
+ city.destroy();city=null
+ $('drive').hidden=$('city').hidden=true
+ $('archive').hidden=false
+ update()
+}
+function descend(manual=false){
+ if(city){leaveCity();return}
+ if(layer!==0)setView(0)
+ stopReel();edition=0;compare=false;$('editions').hidden=true
+ const focus=target&&locked?where():!target&&cam.z<=zoomMin+.03&&dist(center(),[-47,31])<100000?stop:center()
+ const token=++serial;pending=token
+ const ready=prepare().catch(()=>null)
+ const open=async()=>{
+  const gl=await ready
+  if(token!==pending)return
+  pending=0
+  try{
+   if(!gl)throw Error('Library unavailable')
+   $('city').hidden=false
+   city=makeCity(gl,$('city'),cam,target,update,release,toast,reduced)
+   $('drive').hidden=false;$('archive').hidden=true
+   $('scale').hidden=true;$('splitline').hidden=true
+   $('credit').innerHTML='Esri · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>'
+   update()
+  }catch(err){
+   $('city').hidden=true;$('city').replaceChildren();toast('3D needs WebGL 2 and a network connection');update()
+  }
+ }
+ if(manual||cam.z>=14)open()
+ else fly(focus,target?.k===0?14:16,open)
+}
+let serial=0
+$('dim').onclick=()=>{if(pending){pending=0;flight=null;update()}else descend()}
+function followFrame(t){
+ if(!target||layer!==0||flight||active.size||t-tickTime<(reduced||target.k===2?1000:city?55:cam.z<6?450:80))return
+ tickTime=t
+ const p=where()
+ if(locked&&target.k===0&&city&&cam.z>17.7){release();toast('Follow paused for street detail')}
+ if(target.k===2&&Date.now()>nextFrame&&!$('sheet').open)loadCamera()
+ if(city){city.aim(p,target.k===2?0:(target.course??target.heading),locked,target)}
+ else if(locked&&(Math.abs(wrap(cam.lon-p[0]))>1e-9||Math.abs(cam.lat-p[1])>1e-9)){[cam.lon,cam.lat]=p;update()}
+ dirty=true
+}
+
 new ResizeObserver(resize).observe(main);
 resize();cam.z=zoomMin;update();
 renderer($('sphere'),resize).then(fn=>{render=fn;dirty=true}).catch(()=>toast('Globe texture unavailable. Reload to retry.'));
@@ -459,3 +714,6 @@ requestAnimationFrame(frame);
 if(location.hash==='#stop')visit();
 if(location.hash==='#history')archive(true);
 if(location.hash==='#possible')setView(3);
+
+if(location.hash==='#3d')descend()
+if(['#planes','#ships','#cameras'].includes(location.hash))directory(['#planes','#ships','#cameras'].indexOf(location.hash))

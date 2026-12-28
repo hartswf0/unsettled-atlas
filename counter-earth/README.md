@@ -18,3 +18,20 @@ The observed layer polls the USGS and NWS every five minutes while visible. Publ
 - Browser timing was irregular even with a blank animated canvas. Hardware phone performance, mobile gestures on physical devices and continuous global image coverage remain unverified.
 
 The three adapted tools in the original [Short](https://www.youtube.com/shorts/T-M4bjF31MQ) were ARGOS Atlas, SunCalc and World Imagery Wayback. Public environmental signals, private testimony and reversible street scenarios are the subjects here.
+
+## Live tracks and 3D
+
+Open [planes](./#planes), [ships](./#ships), [cameras](./#cameras), or [3D Atlanta](./#3d). On Observed, tap a symbol or use the searchable lists. Dragging releases the camera. Resume follow centers the same target. The globe button pulls back to orbit. Clear removes a selection. Tap a camera preview to enlarge it. Hold the arrows or Forward to explore the local model. Street lowers the view and Rise restores it. Back to map or 2D returns to the aerial layer.
+
+Everything is served by GitHub Pages. The browser reads the public feeds and tiles directly. No backend, API keys, location permission or camera permission are needed. The project is for noncommercial research. The data providers receive ordinary network requests for the areas or objects being viewed. The app keeps vehicle tracks in memory only. Notes are separate and remain on the device.
+
+The lists include selected airline prefixes and regional marine feeds. Pins are thinned in screen space. An aircraft expires from the list after two minutes and a vessel after five. A selected stale fix is identified. The dashed projection uses reported speed and course for up to 45 seconds for aircraft and 90 seconds for ships. New fixes correct the displayed position. Reported points separated by more than six minutes have a gap in the track. Camera markers denote installations and the actual image is checked when opened. A clip can repeat. Images and database records can be delayed or inaccurate.
+
+The 3D layer needs WebGL 2. Its buildings use mapped or estimated heights, with flat ground at street scale and a cutaway near the camera. Regional flight views load terrain. The vehicles are illustrative perspective markers over the ground track. Air altitude is a readout. The sea chart has a 100 m grid and rings around the last AIS position. This view is for exploration only.
+
+### Mobile review
+
+- Tested 393 × 806, 360 × 667 and 412 × 850 Chrome frames. Opened the Piccadilly Circus clip and selected live aircraft and ships from the globe and directories.
+- The first independent test exposed a below-ground view in Atlanta and an obstructed view in London. Flattening the local base and cutting away near buildings passed the second independent Street, Forward and Rise tests at both sites.
+- An implausible inland AIS report prompted a geographic and speed filter. No water mask or independent location verification is implied.
+- Checked moving DAL740 and Baltic Princess in 3D. Corrected the coordinate type in the camera distance check and watched the aircraft stay centered through a position update. Ground views can be sparse over oceans. Hardware phone performance and every coverage area remain untested.

@@ -280,3 +280,40 @@ import {links as imageryLinks,checks as photoSites,closestCheck} from './compare
  }
  console.log('Comparison coordinates, view scale, bearings and export passed.')
 }
+
+import {trials as walkSites,parkTrial,beginWalk,walkStep,streetAt,dist as walkDist} from './streets-walk.js'
+import {section,applyStreets,metres} from './lanes.js'
+import {decodeStreets} from './street-source.js'
+import {decode as decodeFoot} from './district.js'
+import {plan as footPlan} from './footpath.js'
+{
+ assert.equal(section({}).lanes,null)
+ assert.equal(section({width:'7.4'}).widthSource,'mapped')
+ assert.ok(Math.abs(metres("10'6\"")-3.2004)<1e-5)
+ const road=section({lanes:'4','median:width':'2','lanes:forward':'2','width:lanes':'3|3|3.2|3.2','turn:lanes:backward':'left|through','turn:lanes:forward':'through|right'})
+ assert.equal(road.widthSource,'lanes')
+ assert.ok(Math.abs(road.width-14.4)<1e-8)
+ assert.deepEqual(road.layout.map(l=>l.turn),['through','left','through','right'])
+ assert.equal(road.median,2)
+ for(const [i,site] of walkSites.entries()){
+  const file=new URL('./streets-'+site.slug+'.json',import.meta.url)
+  const d=applyStreets(decodeFoot(frameAt(site.p),[]),decodeStreets(JSON.parse(readFileSync(file,'utf8'))))
+  const s=parkTrial(d,site),parked={...s},land={obstacles:[]}
+  assert.ok(s)
+  const a=beginWalk({s,trial:site,patch:{d,land}})
+  assert.equal(a.target.id,site.id)
+  const st=streetAt(d,a.s)
+  assert.equal(st.r.lanes,[2,3,null][i])
+  assert.equal(st.r.widthSource,'estimated')
+  if(!i)assert.ok(st.cross?.signals&&st.cross.marked)
+  for(const goal of [a.target,a.door]){
+   a.path=footPlan(d,land,s,a.s,goal)
+   assert.ok(a.path.length>1)
+   a.index=1;a.target=goal;a.autowalk=true;a.arrived=false
+   for(let j=0;j<900&&!a.arrived;j++)walkStep(a,.1,()=>false,0)
+   assert.ok(a.arrived&&walkDist(a.s,goal)<.5)
+   assert.deepEqual(s,parked)
+  }
+  console.log(site.slug,'street section and round trip passed.')
+ }
+}

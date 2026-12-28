@@ -3,7 +3,10 @@
 // Surface data is prepared before the flight camera starts its descent.
 import {district,decode,span,startPose,transfer,frameAt,inside,projectOn} from './district.js'
 import {findRoads} from './roadfinder.js'
-import {avenue} from './avenue.js'
+import {avenue} from './avenue.js?v=walk1'
+import {applyStreets} from './lanes.js'
+import {getStreets} from './street-source.js'
+import {parkTrial} from './streets-walk.js'
 import {blocks} from './blocks.js'
 import {contact} from './motion.js'
 import {D,wrap} from './earth.js'
@@ -192,10 +195,20 @@ function distance(a,b){
  const h=Math.sin((a[1]-b[1])*D/2)**2+Math.cos(a[1]*D)*Math.cos(b[1]*D)*Math.sin(wrap(a[0]-b[0])*D/2)**2
  return 12756274*Math.asin(Math.min(1,Math.sqrt(h)))
 }
-async function landing(ll,signal){
- const load=p=>district(p,signal)
+// Request raw street attributes only at street scale. Keep tiles if the
+// secondary source fails. Bundled OSM ways can also stand in for lost tiles.
+export async function streets(ll,signal,detail=true){
+ const [d,data]=await Promise.all([
+  district(ll,signal).catch(()=>decode(frameAt(ll),[])),
+  detail?getStreets(ll,AbortSignal.any([signal,AbortSignal.timeout(7200)])).catch(()=>null):null
+ ])
+ signal.throwIfAborted()
+ return applyStreets(d,data)
+}
+async function landing(ll,signal,trial){
+ const load=p=>streets(p,signal)
  let d=await load(ll)
- let spawn=startPose(d)
+ let spawn=trial&&parkTrial(d,trial)||startPose(d)
  if(!spawn){
   const candidates=await findRoads(ll,signal)
   for(const option of candidates){
@@ -210,7 +223,7 @@ async function landing(ll,signal){
 // Hold the returned handle. Call extend(s) every driving frame with the
 // live vehicle state; on a frame change read d.frame.ll and land again.
 // signal cancels preparation. Call dispose() when discarding a loaded car.
-export async function roads(T,ll,signal,nav){
+export async function roads(T,ll,signal,nav,trial){
  if(!ll.every(Number.isFinite)||Math.abs(ll[1])>84)throw Error('Outside street coverage')
  const owner=new AbortController()
  const life=owner.signal,load=signal??life
@@ -218,9 +231,9 @@ export async function roads(T,ll,signal,nav){
  // OSRM's snapped first vertex is itself on the routable road graph.
  // Keep it if detail tiles fail, with the true line over imagery.
  const {d,spawn}=nav?{
-  d:await district(nav.start,AbortSignal.any([load,AbortSignal.timeout(8200)])).catch(()=>decode(frameAt(nav.start),[])),
+  d:await streets(nav.start,AbortSignal.any([load,AbortSignal.timeout(8200)])).catch(()=>decode(frameAt(nav.start),[])),
   spawn:{x:0,z:0,yaw:0}
- }:await landing(ll,load)
+ }:await landing(ll,load,trial)
  load.throwIfAborted()
  const root=new T.Group()
  const blank=()=>({group:new T.Group(),land:{obstacles:[]}})
@@ -246,7 +259,7 @@ export async function roads(T,ll,signal,nav){
   preparing=new AbortController()
   const signal=AbortSignal.any([life,preparing.signal,AbortSignal.timeout(22000)])
   try{
-   const next=await district(point,signal)
+   const next=await streets(point,signal)
    if(!next.roads.length||signal.aborted)return
    const candidate=await assemble(T,next,signal)
    if(signal.aborted){release(candidate.group);return}
@@ -274,7 +287,7 @@ export async function roads(T,ll,signal,nav){
  }
  async function swap(s){
   const frame=api.d.frame
-  const next=await district(frame.geo([s.x,s.z]),AbortSignal.any([life,AbortSignal.timeout(15000)]))
+  const next=await streets(frame.geo([s.x,s.z]),AbortSignal.any([life,AbortSignal.timeout(15000)]))
   if(life.aborted||api.d.frame!==frame)return
   if(!next.roads.length)throw Error('No road data')
   const candidate=await assemble(T,next,life)

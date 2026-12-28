@@ -1,3 +1,4 @@
+import {tileStops} from './street-tiles.js'
 // Mercator tile coordinates become a local metric plane, north along -Z.
 import {D,wrap,mx,my,mercLon,ilat,clamp} from './earth.js'
 const N=16384
@@ -87,6 +88,7 @@ export function decode(frame,tiles){
  }
  const solid=lots.filter(l=>l.base<2.5)
  return {frame,lots,roads,names,water,green,walks,
+  tileStops:tileStops(frame,tiles),
   blocked(x,z){return solid.some(l=>inside(x,z,l))||water.some(l=>inside(x,z,l))&&!roads.some(r=>r.bridge&&projectOn(x,z,r).d<r.width*.6)}}
 }
 // Carry the metric car pose and the travelled path across a local origin

@@ -8,7 +8,7 @@
 <script>
 if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))location.replace('evidence.html'+location.hash)
 </script>
-<link rel="stylesheet" href="passage.css?v=compare1">
+<link rel="stylesheet" href="passage.css?v=walk1">
 </head>
 <body>
 <main>
@@ -21,14 +21,14 @@ if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))loca
 <button id="about" aria-label="Data sources and evidence layers">i</button>
 </header>
 <button id="metrics" disabled></button>
-<div id="zoom"><button id="harbors" aria-label="Choose harbor" hidden>⚓</button><button id="plus" aria-label="Zoom closer">+</button><button id="minus" aria-label="Pull away">−</button><button id="layers" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 30 30"><path d="M3 10l12-6 12 6-12 6zM3 15l12 6 12-6M3 20l12 6 12-6"/></svg><span>All</span></button><button id="compare" aria-label="Compare Google imagery" hidden><svg viewBox="0 0 28 28"><rect x="2" y="5" width="24" height="18" rx="3"/><path d="M14 2v24M3 19l6-7 5 6M19 10h2"/></svg>Compare</button></div>
+<div id="zoom"><button id="harbors" aria-label="Choose harbor" hidden>⚓</button><button id="plus" aria-label="Zoom closer">+</button><button id="minus" aria-label="Pull away">−</button><button id="layers" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 30 30"><path d="M3 10l12-6 12 6-12 6zM3 15l12 6 12-6M3 20l12 6 12-6"/></svg><span>All</span></button><button id="eye" hidden>Above</button><button id="compare" aria-label="Compare Google imagery" hidden><svg viewBox="0 0 28 28"><rect x="2" y="5" width="24" height="18" rx="3"/><path d="M14 2v24M3 19l6-7 5 6M19 10h2"/></svg>Compare</button></div>
 <div id="frame" hidden><button id="dismiss" aria-label="Close photo">×</button><div id="image"></div><small id="caption"></small></div>
 <section id="foot">
 <div id="hint" role="status"></div>
-<div id="actions"><button id="primary">Find a flight</button><button id="other">Cameras</button><button id="places">Places</button></div>
+<div id="actions"><button id="primary">Find a flight</button><button id="other">Cameras</button><button id="exitCar" hidden>Get out</button><button id="places">Places</button></div>
 <div id="pedals" hidden>
 <button data-control="left" aria-label="Steer left">←</button><button data-control="right" aria-label="Steer right">→</button>
-<output id="speed">0</output><button data-control="back">REV</button><button data-control="go">GO</button>
+<button id="speed" disabled>0</button><button data-control="back">REV</button><button id="goPedal" data-control="go">GO</button>
 </div>
 <div id="credit">Esri · OpenFreeMap · © OpenStreetMap</div>
 </section>
@@ -39,6 +39,7 @@ if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))loca
 <div id="samples"></div>
 <small id="pairStatus"></small></section>
 <small id="pairCredit">Esri · OpenFreeMap · © OpenStreetMap</small>
+<dialog id="streetSheet"><div class="row"><div><small id="sectionSource"></small><h1 id="sectionTitle">Street</h1></div><button id="sectionClose" aria-label="Close street details">×</button></div><div id="sectionBody"></div></dialog>
 <dialog id="field"><div class="row"><div><small id="fieldpoint"></small><h1 id="fieldtitle"></h1></div><button id="closefield" aria-label="Close data">×</button></div><div id="facts"></div><div id="download"><button id="save">Save GeoJSON</button></div></dialog>
 <dialog id="drawer"><div class="row"><h1>Counter Earth</h1><button id="close" aria-label="Close">×</button></div>
 <div id="directory">
@@ -47,6 +48,9 @@ if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))loca
 <div id="results"></div><div id="wideSearch" hidden><button id="morePlaces">Search more places online</button><div id="online"></div></div>
 </div>
 <div id="notes" hidden>
+<h2>Cross to the stop</h2>
+<p>Choose Places → Walk, or drive to any street and tap Get out. Drag to look. Hold WALK or use the arrows and reverse. Tap the walking speed to cycle paces. Walk to stop follows the green path. Back to car retraces a route to the door. Tap the width for lane tags, nearby stops and an island experiment. Above gives a bird’s-eye view. Steering interrupts the walk.</p>
+<p>Road tags, crossings, medians and public transport come from OpenStreetMap where recorded. Outside bundled neighborhoods, loading a street sends a bounding box to public Overpass servers. Missing widths use estimates (~). The car, signs, shelters, pedestrian paths and trial islands are modeled. The walk covers the local street patch. This is not navigation or a live signal feed.</p>
 <h2>Compare photographs</h2>
 <p>Compare holds your pin or stops the car. Google satellite opens centered on the same coordinates at an approximate scale. Street View looks for a nearby panorama and can show an older date or a different viewpoint. While driving, the link includes your bearing. Return to this tab to resume. Google imagery stays with Google. The atlas uses Esri aerial imagery and illustrates street details using OpenStreetMap geometry.</p>
 <h2>Read the map</h2>
@@ -68,7 +72,7 @@ if(/^#(stop|history|possible|3d|planes|ships|cameras)$/.test(location.hash))loca
 </div></dialog>
 </main>
 <script type="module">
-import('./crossing.js?v=compare1').catch(error=>{
+import('./crossing.js?v=walk1').catch(error=>{
  console.error(error)
  document.getElementById('status').textContent='3D unavailable'
  document.getElementById('foot').innerHTML='<p>Check your connection and WebGL 2 support.</p><p><a href="./">Retry</a> · <a href="evidence.html">Open the field atlas</a></p>'

@@ -155,3 +155,25 @@ input{background:#010b12;padding:12px;border-radius:10px;margin:10px 0}
  #comparison.above{top:var(--top);bottom:auto}
  #comparison.above+#pairCredit{top:auto;bottom:var(--bottom)}
 }
+#actions #exitCar{color:var(--ice);border-color:#78efdabb;flex:.86}
+#actions:has(#exitCar:not([hidden])) button{font-size:14px;padding-inline:3px}
+#pedals #speed{font:700 17px/1 var(--mono);flex:0;min-width:52px;height:49px;border:0;opacity:1}
+.onFoot #speed:after{content:'M/S'}
+.onFoot #pedals #speed{border:1px solid var(--ice);color:var(--ice)}
+.onFoot #pedals #goPedal{font-size:16px;background:var(--ice);color:#061321}
+#eye{padding:2px;font:600 12px Arial;color:var(--ice)}
+#metrics.streetInfo{pointer-events:auto;border:1px solid #87ebda88;color:var(--ice);min-height:44px;cursor:pointer;overflow-wrap:anywhere}
+#streetSheet{padding:0 14px 18px;max-height:85dvh}
+#streetSheet .row{background:#071728;position:sticky;top:0;z-index:1;padding:12px 0}
+#sectionTitle{white-space:normal;font-size:19px;line-height:1.1}
+#sectionSource{font-size:10px;letter-spacing:0}
+#sectionBody p{font-size:14px;color:#d4e1e8;line-height:1.4;margin:8px 0}
+#sectionBody h2{font-size:18px;margin:14px 0 9px}
+#sectionBody a{display:inline-block;color:var(--ice);font-size:14px;margin:7px 14px 6px 0}
+#sectionBody button{display:block;width:100%;margin:5px 0;padding:9px 12px;text-align:left;font-size:15px;color:var(--ice);background:#132c40}
+.strip{display:flex;overflow:auto;background:#273c52;border-radius:9px}
+.strip>div{text-align:center;padding:10px 4px;font:12px var(--mono);min-width:54px}
+.strip>div+div{border-left:2px dashed #ededec}
+.strip b{display:block;font:bold 22px Arial;line-height:1.55}
+.strip .here{background:#ffb36c;color:#061321}
+@media(max-height:580px){#eye{position:absolute;right:51px;top:0}#compare{position:absolute;right:51px;top:51px}.onFoot #hint{font-size:11px}}

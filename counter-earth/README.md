@@ -2,6 +2,14 @@
 
 Open [the globe](./), [the stop](./#stop), [the aerial comparison](./#history), or [the road experiment](./#possible). All are static pages. Serve the repository root over HTTP and visit /counter-earth/. No build or API keys are needed. Run `node verify.mjs` with Node 24 for the deterministic checks.
 
+## Walk to transit in 3D
+
+Start [in Knoxville](./#walk=knoxville), [in Havana](./#walk=havana) or [in San Pedro Sula](./#walk=san-pedro-sula). These visits park the car across from a mapped stop or terminal. The same controls work after an ordinary street drop. Choose **Get out**, then **Walk to stop** or **Walk to terminal**. Turn to take over, hold **WALK** to move and tap the pace to change it. **Above** and **Eye** keep the same position. **Back to car** finds a route to the original door. **Get in** resumes driving.
+
+Tap the lane readout to see the selected road, individual widths, turn tags, crossings and nearby stops. A tilde marks estimates. Missing lane counts stay unknown. OpenStreetMap lane groups follow the way direction. Inferred directional splits, sign placement and road markings are illustrations. Try replacing a lane with an island where available. This temporary experiment pauses a guided walk on the island and leaves the source data unchanged. Remove it or get back in the car to reset.
+
+OpenFreeMap supplies the base geometry. Three local extracts provide reproducible OSM street attributes. Other streamed districts request local OSM detail through Overpass and retain base roads and transit POIs if that request fails. The optional Helsinki study keeps its custom harbor model. A walk stays within 335 m on each axis of the current district center. Drive to extend the district. The planner favors mapped crossings, checks the parked car, buildings, water and street furniture, and can approach a terminal from its exterior. Paths can cross unmarked streets and private land. Access, signal phases and traffic are unverified. Use this as a simulation only.
+
 ## Compare imagery
 
 Use **Compare** on the globe or while driving. The car stops. Street View requests the car's viewing direction at its coordinates, and Google satellite uses an approximate zoom based on latitude, camera distance and screen height. The links open separately and are included in Gather data and the GeoJSON export. Google chooses the available imagery and nearest panorama. Dates, coverage and viewpoint can differ. The atlas continues to render Esri imagery and modeled streets.

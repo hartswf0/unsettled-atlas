@@ -1,3 +1,4 @@
+import {trials,beginWalk,routeTo,walkStep,clearPath,dist,terminal,streetAt,countText,widthText,removeTrial,trialMesh,bandAt} from './streets-walk.js'
 import {headingDegrees,links,compareLinks,checks,closestCheck} from './compare.js'
 import {gazetteer} from './gazetteer.js'
 import {survey,coordinate,placeLabel,scaleName,nearby as closePlaces} from './survey.js'
@@ -23,11 +24,12 @@ const V=(...args)=>new T.Vector3(...args),Q=()=>new T.Quaternion()
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.045,1.6e8)
 const renderer=new T.WebGLRenderer({canvas,antialias:true,logarithmicDepthBuffer:true,powerPreference:'high-performance'})
 const surfaceAt=surface(T,scene)
-let w,h,maxRange
+let w,h,maxRange,nativeRatio,pixelBudget=1200000,lagFrames=0
 const orbitScale=()=>R*(Math.sqrt(1+1/(.403*2*Math.tan(27*D)*Math.min(1,w/h))**2)-1)
 function resize(){
  w=canvas.clientWidth;h=canvas.clientHeight
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(1200000/(w*h))))
+ nativeRatio=Math.min(devicePixelRatio,1.65,Math.sqrt(pixelBudget/(w*h)))
+ renderer.setPixelRatio(nativeRatio)
  renderer.setSize(w,h,false)
  const k=Math.min(devicePixelRatio,2)
  overlay.width=w*k;overlay.height=h*k;ctx.setTransform(k,0,0,k,0,0)
@@ -163,9 +165,9 @@ function example(site){
  visit({...site,kind:'point'},510)
 }
 function showComparison(){
- if(leg||active!==planet&&active.k!==4)return
+ if(leg||active!==planet&&active.k!==4&&active.k!==6)return
  drive();brake()
- const walking=active.k===4,point=active.p.slice()
+ const walking=active.k===4||active.k===6,point=active.p.slice()
  const sample=range<1800&&closestCheck(point)
  panel.classList.toggle('above',!walking&&sample?.slug==='san-pedro-sula')
  const facing=walking?active.yaw+orbit:undefined
@@ -281,14 +283,24 @@ function syncCar(a,dt){
 const car=wagon(port)
 let roaming=null,clock=performance.now()
 function brake(){
+ if(active.k===6)active.autowalk=false
  pressed.clear();pulses.clear();clock=performance.now()
  if(active.k===4){active.cruise=false;active.s.speed=active.s.steer=active.s.accel=0}
  showPedals()
 }
-function driving(){return active.k===4&&!comparing&&!leg&&range<130&&!$('drawer').open}
+function walking(){return active.k===6&&!comparing&&!leg&&!$('drawer').open&&!$('streetSheet').open}
+function driving(){return active.k===4&&!$('streetSheet').open&&!comparing&&!leg&&range<130&&!$('drawer').open}
 function drive(){
  const now=performance.now(),seconds=Math.min(2.4,(now-clock)/1000)
  clock=now
+ if(walking()){
+  const a=active
+  if(a.autowalk&&!held('left')&&!held('right'))orbit*=Math.exp(-4*seconds)
+  walkStep(a,Math.min(seconds,.8),held,orbit)
+  for(const [k,t] of pulses)if(t<=seconds)pulses.delete(k);else pulses.set(k,t-seconds)
+  showPedals()
+  return
+ }
  if(!driving())return
  const a=active,{patch,s}=a
  const n=a.nav
@@ -343,7 +355,7 @@ function drive(){
 function showPedals(){
  for(const b of document.querySelectorAll('[data-control]'))b.classList.toggle('on',held(b.dataset.control))
 }
-function press(id,key){drive();if(!driving())return;pressed.set(id,key);pulses.set(key,.22);showPedals()}
+function press(id,key){drive();if(!driving()&&!walking())return;pressed.set(id,key);pulses.set(key,.22);showPedals()}
 function release(id){if(pressed.has(id)){drive();pressed.delete(id);showPedals()}}
 for(const b of document.querySelectorAll('[data-control]')){
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(e.pointerId,b.dataset.control)}
@@ -357,6 +369,7 @@ document.addEventListener('visibilitychange',()=>{brake();last=0})
 // movement, including a seat entrance, drives this same perspective camera.
 const ride=a=>a.k===0||a.k===1
 function normal(a){
+ if(a.k===6)return .08
  if(a.k===4)return 9.2
  if(!ride(a))return a===planet?maxRange:120
  return a.model.radius*(a.k?2.56:2.9)*clamp(.78/cam.aspect,1,2.3)
@@ -364,7 +377,12 @@ function normal(a){
 function view(a,r,look=0,angle=0){
  const span=normal(a),far=ease((r/span-1)/6)
  const view={p:a.p,alt:a.alt,r,yaw:a.yaw+look,pitch:1.56,x:0,z:0}
- if(a.k===4){
+ if(a.k===6){
+  const t=ease((r-.1)/22)
+  view.pitch=mix(.155,1.48,t)
+  view.alt+=reduced?0:.024*Math.sin(2*a.step)*(1-t)
+  view.wide=1-t
+ }else if(a.k===4){
   view.pitch=mix(.295,1.52,far)
   const u=a===car||a.nav?.arrived?reveal*(1-far):0
   // Look across the parked car to the actual berth. Rise above the ticket booth.
@@ -397,6 +415,11 @@ function view(a,r,look=0,angle=0){
  return view
 }
 function go(a,r=normal(a),board=false){
+ if(active.k===6&&active!==a){
+  active.autowalk=false
+  clearPath(active);removeTrial(active)
+  if(active.owner.path)active.owner.path.visible=true
+ }
  if(comparing)closeComparison()
  drive();brake();cancelRequest();closeImage()
  until=0;drift=0
@@ -412,6 +435,8 @@ function go(a,r=normal(a),board=false){
  hud()
 }
 function zoom(k){
+ if(active.k===6&&leg){return}
+ if(active.k===6&&!leg){desired=clamp(k>1&&desired<.5?3.8:desired*k,.08,76);if(desired<.48)desired=.08;return}
  if(leg){
   // Queue changes to the final range without rewriting the path under the eye.
   if(ride(active)&&k<1){leg.board=true;leg.after=normal(active)}
@@ -428,7 +453,116 @@ function zoom(k){
  if(desired>130&&active.k===4)brake()
  if(active===planet&&desired===maxRange){tilt=0;forget()}
 }
-function lower(a){return ride(a)?normal(a)*.05:a.k===4?5.6:65}
+function lower(a){return a.k===6?.08:ride(a)?normal(a)*.05:a.k===4?5.6:65}
+function streetSummary(a,st=streetAt(a.patch.d,a.s)){
+ if(!st)return 'Street data unavailable · Details'
+ const {r,lane,cross}=st
+ const direction=lane>=0?r.layout[lane].turn:''
+ return countText(r)+' · '+widthText(r)+'   ⓘ'+(direction?'\n'+direction.replaceAll('_',' '):cross&&dist(cross,a.s)<10?'\n'+(cross.signals?'Signal crossing':cross.marked?'Marked crossing':'Mapped crossing'):'')
+}
+function chooseStop(a,t,returning=false){
+ routeTo(T,a,t,returning)
+ a.hasCross=(a.patch.d.crossings||[]).some(c=>a.path.some((q,i)=>{
+  if(!i)return false
+  const p=a.path[i-1],dx=q.x-p.x,dz=q.z-p.z
+  const f=clamp(((c.x-p.x)*dx+(c.z-p.z)*dz)/(dx*dx+dz*dz||1),0,1)
+  return Math.hypot(c.x-p.x-f*dx,c.z-p.z-f*dz)<2
+ }))
+ orbit=tilt=0
+}
+function leaveCar(owner){
+ brake()
+ const a=beginWalk(owner)
+ if(!a){say('No clear door · Move the car a few meters');return}
+ if(owner.path)owner.path.visible=false
+ chooseStop(a,a.target)
+ go(a)
+}
+function backToCar(a){
+ if(dist(a.s,a.door)<1.7){go(a.owner);return}
+ chooseStop(a,a.door,true)
+ a.autowalk=a.path.length>1
+ if(!a.autowalk)say('Path blocked · Walk toward the car')
+}
+function toggleWalk(a){
+ if(a!==active||!walking())return
+ if(a.returning&&dist(a.s,a.door)<1.7)return go(a.owner)
+ if(!a.target||a.arrived)return openStreet()
+ if(a.dirty)chooseStop(a,a.target,a.returning)
+ if(a.path.length<2){say('No clear walking path · Try another stop');return}
+ a.paused=false;a.autowalk=!a.autowalk
+}
+const sheet=$('streetSheet')
+function openStreet(){
+ const a=active
+ if(a.k!==4&&a.k!==6)return
+ brake()
+ const d=a.patch.d,s=streetAt(d,a.s),r=s?.r,foot=a.k===6
+ const contents=$('sectionBody')
+ contents.replaceChildren()
+ function put(tag,text,parent=contents){
+  const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
+ }
+ function link(type,id,name){
+  const el=put('a',name+' ↗');el.target='_blank';el.rel='noopener noreferrer'
+  el.href='https://www.openstreetmap.org/'+type+'/'+id
+ }
+ label('sectionTitle',r?.name||nearest(a.s.x,a.s.z,d.names)?.r.name||'Street section')
+ label('sectionSource',d.streetData?'© OPENSTREETMAP · '+String(d.streetData.date||'').slice(0,10):'TILE GEOMETRY · DETAIL UNAVAILABLE')
+ if(r){
+  put('h2',countText(r)+' · '+widthText(r)+(r.one?' · one way':''))
+  const row=put('div','');row.className='strip'
+  for(const [i,l] of (r.layout||[]).entries()){
+   const cell=put('div','',row);cell.style.flex=l.width
+   if(i===s.lane)cell.className='here'
+   const glyph={left:'↰',right:'↱',through:'↑',slight_left:'↖',slight_right:'↗',reverse:'↶',none:'·'}
+   const turn=l.turn?l.turn.split(';').map(t=>glyph[t]||'·').join(''):l.dir?'↑':'↕'
+   put('b',turn,cell).style.transform=l.dir<0?'rotate(180deg)':''
+   put('span',(l.measured?'':'~')+Number(l.width.toFixed(2))+' m',cell)
+  }
+  const turns=Object.entries(r.tags||{}).filter(([k])=>k.startsWith('turn:lanes'))
+  put('p',(['mapped','lanes'].includes(r.widthSource)?'Mapped width.':'~ Estimated width.')+(r.directionEstimated&&r.lanes?' Direction split inferred.':'')+' '+(turns.length?turns.map(([k,t])=>k+' · '+t.replaceAll('|',' / ')).join(' · '):'Turn rules unknown.'))
+  const cross=s.cross
+  const refuge=cross?.island?'Mapped refuge':r.median?'Median '+(r.medianSource==='mapped'?'':'~')+r.median+' m':'Median unknown'
+  put('p',refuge+' · '+(cross?(cross.signals?'Signals':cross.marked?'Marked':cross.tags.crossing==='unmarked'?'Unmarked':'Mapped')+' crossing '+length(dist(cross,a.s))+' away':'No crossing mapped within 35 m on this segment'))
+  if(r.id)link('way',r.id,'Road '+r.id)
+  if(cross)link(cross.kind||'node',cross.id,'Crossing')
+  if(foot){
+   const band=a.trialBand||bandAt(s)
+   if(band){
+    const longest=band.longest,original=band.road
+    put('h2',a.trialBand?'Trial island · '+(original.name||'Selected road'):'What if one lane became an island?')
+    put('p','Across this carriageway at '+a.pace+' m/s · longest leg '+Number(original.width.toFixed(2))+' → '+Number(longest.toFixed(2))+' m · time in lanes '+(original.width/a.pace).toFixed(1)+' → '+((original.width-band.width)/a.pace).toFixed(1)+' s. Model only.')
+    put('button',a.trialBand?'Remove trial island':'Try island in 3D').onclick=()=>{
+     trialMesh(T,a,a.trialBand?null:band)
+     if(a.trialBand){desired=26;tilt=0}
+     sheet.close()
+    }
+   }
+  }
+ }
+ if(foot){
+  if(!r&&a.trialBand)put('button','Remove trial island').onclick=()=>{removeTrial(a);sheet.close()}
+  put('h2','Walk to a stop')
+  if(!a.stops.length)put('p','No transit stop mapped in this patch. You can still walk freely.')
+  for(const t of a.stops){
+   const b=put('button',(terminal(t)?'Terminal · ':'')+t.name+' · '+Math.ceil(dist(t,a.s))+' m')
+   b.onclick=()=>{chooseStop(a,t);sheet.close()}
+  }
+  if(a.target&&!a.returning){
+   const o=a.target
+   if(o.pin)put('p','Vehicle stopping point · curb position modeled.')
+   if(o.tags.route_ref)put('p','Mapped routes · '+o.tags.route_ref)
+   if(o.tags.shelter)put('p','Shelter · '+o.tags.shelter)
+  }
+  if(a.target&&!a.returning&&a.target.kind!=='tile')link(a.target.kind||'node',a.target.id,'Selected stop')
+ }else put('button','Get out and walk').onclick=()=>{sheet.close();leaveCar(a)}
+ put('p','The path is a simulation. Access, traffic, crossing conditions and signal phases are unverified. A terminal pin inside a building leads to its modeled exterior.')
+ sheet.showModal();sheet.scrollTop=0
+}
+$('sectionClose').onclick=()=>sheet.close()
+sheet.onclose=()=>{clock=performance.now();hud()}
+
 function space(){
  forget();planet.p=(oldFrame?.p||active.p).slice();go(planet,maxRange)
 }
@@ -477,8 +611,8 @@ function camera(t,dt){
  for(const a of vehicles.values())a.base.visible=a.base.position.distanceTo(cam.position)<65000
  // A modeled tender must never block or be mistaken for the reported ferry.
  if(ship&&fresh(ship.o)&&gap(ship.p,PORT)<175&&active!==launch&&leg?.prev!==launch)launch.base.visible=false
- port.root.visible=port.root.position.distanceTo(cam.position)<11500&&!(roaming&&active!==car&&gap(roaming.p,PORT)<950)
- if(roaming)roaming.patch.root.visible=roaming.patch.root.position.distanceTo(cam.position)<11500&&active!==car
+ port.root.visible=port.root.position.distanceTo(cam.position)<11500&&!(roaming&&active!==car&&active.owner!==car&&gap(roaming.p,PORT)<950)
+ if(roaming)roaming.patch.root.visible=roaming.patch.root.position.distanceTo(cam.position)<11500&&active!==car&&active.owner!==car
 }
 function drivePort(){
  go(car)
@@ -511,7 +645,7 @@ function setRoute(a,nav){
  paintRoute(a)
  syncCar(a,0)
 }
-async function dropHere(p){
+async function dropHere(p,trial){
  if(routeRequest){cancelRequest();hud();return}
  localPorts(p)
  const destination=targetPort
@@ -522,19 +656,20 @@ async function dropHere(p){
  const signal=AbortSignal.any([ctl.signal,AbortSignal.timeout(43000)])
  hud()
  try{
-  await Promise.race([feeds.watchPort(destination.p),new Promise(resolve=>setTimeout(resolve,2800))])
+  if(!trial)await Promise.race([feeds.watchPort(destination.p),new Promise(resolve=>setTimeout(resolve,2800))])
   signal.throwIfAborted()
-  const [{roads},nav]=await Promise.all([import('./roam.js?v=coast2'),requestRoute(p,destination,reports(feeds.rows[1]),signal).catch(()=>null)])
+  const [{roads},nav]=await Promise.all([import('./roam.js?v=walk1'),trial?null:requestRoute(p,destination,reports(feeds.rows[1]),signal).catch(()=>null)])
   signal.throwIfAborted()
-  const patch=await roads(T,p,signal,nav)
+  const patch=await roads(T,p,signal,nav,trial)
   if(ctl.signal.aborted){patch.dispose();return}
   if(roaming)archive=roaming
   scene.add(patch.root);align(patch.root,patch.d.frame.ll)
   roaming=wagon(patch)
-  roaming.drop=p;roaming.port=destination
+  roaming.trial=trial;roaming.drop=p;roaming.port=destination
   if(nav)setRoute(roaming,nav)
   routeRequest=null;refreshAt=0;go(roaming)
-  if(!nav)say('No connected route yet · Choose a harbor or drive freely',9)
+  if(trial)say(trial.name+' · Tap Get out to walk',12)
+  else if(!nav)say('No connected route yet · Choose a harbor or drive freely',9)
   else if(patch.distanceM>60)say('Road '+length(patch.distanceM)+' from the drop point',8)
  }catch(err){
   if(!ctl.signal.aborted){
@@ -642,7 +777,18 @@ function draw(){
   if(r>950&&active!==planet)plate(projected(active.p,active.alt),active===car?'Helsinki harbor':active.name,'#ffce86')
   return
  }
- if(comparing&&active.k===4)return
+ if(comparing&&(active.k===4||active.k===6))return
+ if(active.k===6){
+  const a=active,t=a.target
+  if(t){
+   const goal=a.path.at(-1)||t
+   const name=a.returning?'Car':terminal(t)?'Terminal':'Stop'
+   if(!a.arrived)plate(projected(a.patch.d.frame.geo([goal.x,goal.z]),3.9),name+' · '+Math.ceil(dist(a.s,goal))+' m','#88eddd',()=>toggleWalk(a))
+  }
+  if(r>2)plate(projected(a.p,1.85),'You','#ffb36c')
+  if(!a.returning&&r>6)plate(projected(a.owner.p,3.1),'Car','#ffb36c',()=>backToCar(a))
+  return
+ }
  if(driving()){
   if(active===car){
    if(car.gap>23||Math.abs(car.s.speed)>=1)plate(projected(pier,5),'⚓  '+length(car.gap),'#ffbe63')
@@ -713,7 +859,7 @@ function hud(){
  let a=active,n=a.name,status='UNSETTLED ATLAS',hint='',info='',primary='',other='',sourceLine='Esri · OpenFreeMap · © OpenStreetMap'
  $('places').hidden=!!leg||a!==planet
  $('layers').hidden=!!leg||a!==planet
- $('compare').hidden=!!leg||!!routeRequest||a!==planet&&a.k!==4
+ $('compare').hidden=!!leg||!!routeRequest||a!==planet&&a.k!==4&&a.k!==6
  if(leg){
   n=leg.to===maxRange?'Counter Earth':active===car?'Market Square':n
   status='CAMERA · '+length(Math.max(1,cam.position.length()-R))
@@ -775,6 +921,20 @@ function hud(){
   primary='Retry drop';choice=()=>dropHere(a.p)
   other='Space';otherAction=space
   if(targetPort&&a.problem){primary='Coast · '+targetPort.name;choice=()=>dropHere(targetPort.p)}
+ }else if(a.k===6){
+  const t=a.target,goal=a.path.at(-1)||t
+  const tip=a.returning?'Car':terminal(t)?'Terminal':'Stop'
+  n=a.returning?'Parked car':t?.name||'Explore on foot'
+  status=a.arrived?'ARRIVED · '+tip.toUpperCase():a.trialBand?'WHAT IF · ISLAND':'ON FOOT · '+a.pace+' m/s'
+  info=streetSummary(a)
+  primary=a.returning&&a.arrived?'Get in':a.autowalk?'Pause':a.arrived?'At '+tip.toLowerCase():!t?'Find stops':a.paused?'Continue':a.returning?'Walk back':'Walk to '+tip.toLowerCase()
+  choice=()=>toggleWalk(a)
+  other=a.returning?'Stops':'Back to car'
+  otherAction=a.returning?openStreet:()=>backToCar(a)
+  hint=a.blocked?'Blocked · Turn or change direction':a.paused?'Trial island · Paused':a.arrived?(a.returning?'Beside the car':terminal(t)?'Terminal exterior · Modeled approach':'At the stop · Tap for details'):!t?'No mapped stop nearby · Hold WALK to move':!a.path.length?'No clear path · Walk manually':(Math.ceil(dist(a.s,goal))+' m away · '+(a.autowalk?'Steer to take over':'Drag to look · Hold WALK to move'))
+  if(!a.arrived&&!a.paused&&!a.blocked&&t&&!a.returning&&a.path.length&&!a.hasCross)hint=Math.ceil(dist(a.s,goal))+' m · No mapped crossing on path'
+  sourceLine='Modeled walk · © OpenStreetMap · OpenFreeMap · Esri'
+  label('speed',a.pace)
  }else{
   const {s,patch}=a
   n=nearest(s.x,s.z,patch.d.names)?.r.name||a.nav?.port.name||'Atlas car'
@@ -831,9 +991,28 @@ function hud(){
     }else if(nav?.arrived&&!a.manual){other='Ships';otherAction=()=>browse(1)}
    }
   }
+  if(driving()){
+   const st=streetAt(a.patch.d,s)
+   if(st?.r.name)n=st.r.name
+   if(st)info=streetSummary(a,st)+(a.nav?'\n'+info:'')
+  }
   label('speed',Math.round(Math.abs(s.speed)*3.6)+'')
  }
+ if(driving()&&a.trial&&!a.nav&&a.covered<1){
+  status=a.trial.name+' · PARKED'
+  hint='Get out to walk · Tap lane info for sources'
+  primary='Route to harbor'
+ }
  const road=a===roaming&&driving()
+ $('exitCar').hidden=!driving()||!!routeRequest
+ $('eye').hidden=!walking()
+ label('eye',desired>1?'Eye':'Above')
+ document.body.classList.toggle('onFoot',walking())
+ $('speed').title=walking()?'Change walking pace':'Speed'
+ $('speed').disabled=!walking()
+ $('speed').setAttribute('aria-label',walking()?'Walking pace '+a.pace+' meters per second':'Car speed')
+ $('metrics').classList.toggle('streetInfo',walking()||driving())
+ label('goPedal',walking()?'WALK':'GO')
  $('harbors').hidden=!road
  if(routeRequest){
   primary='';other=road?'Cancel route':'Cancel drop'
@@ -843,12 +1022,12 @@ function hud(){
  if(performance.now()<until&&!leg)hint=notice
  label('name',n);label('status',status);label('metrics',info)
  label('hint',hint);label('credit',sourceLine)
- $('metrics').disabled=!!leg||active.k!==0
+ $('metrics').disabled=!!leg||active.k!==0&&!walking()&&!driving()
  $('metrics').classList.toggle('drop',!leg&&active.k===0)
  $('primary').hidden=!primary;$('other').hidden=!other
  $('actions').hidden=!primary&&!other
  label('primary',primary);label('other',other)
- $('pedals').hidden=!driving()
+ $('pedals').hidden=!driving()&&!walking()
 }
 for(const [id,resolve] of [['primary',()=>choice],['other',()=>otherAction]]){
  const button=$(id)
@@ -860,7 +1039,11 @@ for(const [id,resolve] of [['primary',()=>choice],['other',()=>otherAction]]){
   down=null;act?.()
  }
 }
-$('metrics').onclick=()=>{if(active.k===0&&!leg)landFromFlight()}
+$('metrics').onclick=()=>{if(active.k===0&&!leg)landFromFlight();else if(driving()||walking())openStreet()}
+$('eye').onclick=()=>{desired=desired>1?.08:28;tilt=0}
+$('speed').onclick=()=>{if(walking()){active.pace=active.pace===1?.8:active.pace===.8?1.3:active.pace===1.3?2:1;hud()}}
+$('exitCar').onclick=()=>{if(driving())leaveCar(active)}
+
 $('home').onclick=space
 $('plus').onclick=()=>zoom(.39)
 $('minus').onclick=()=>zoom(2.6)
@@ -918,7 +1101,7 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.del
 const keys={ArrowUp:'go',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'back',KeyW:'go',KeyS:'back',KeyA:'left',KeyD:'right'}
 window.onkeydown=e=>{
  if(comparing){if(e.key==='Escape')closeComparison();return}
- if($('drawer').open||$('field').open)return
+ if($('drawer').open||$('field').open||$('streetSheet').open)return
  if(keys[e.code]&&!e.repeat)press(e.code,keys[e.code])
  if(e.key==='='||e.key==='+')zoom(.5)
  if(e.key==='-')zoom(2)
@@ -980,6 +1163,7 @@ function results(){
   const addPlace=o=>add(placeLabel(o,matches),[o.kind==='country'?'Country / territory':o.region,o.country===o.name?'':o.country,o.pop?o.pop.toLocaleString('en-US'):''].filter(Boolean).join(' · '),()=>visit(o))
   const custom=[['At the Stop · Atlanta',()=>visit({p:stop,name:'At the Stop',range:350,kind:'landmark'})],['Helsinki harbor',drivePort]]
   if(roaming&&!q)add('Return to parked car',coord(roaming.p),()=>go(roaming))
+  for(const site of trials)if(!q||site.name.toLowerCase().includes(q))add('Walk · '+site.name,'Park beside a mapped transit stop or terminal',()=>dropHere(site.p,site))
   for(const o of matches)addPlace(o)
   for(const [name,fn] of custom)if(name.toLowerCase().includes(q))add(name,'Atlas site',fn)
   if(!q&&index)for(const o of closePlaces(index.places.filter(o=>o.kind==='city'),active.p,200000,5))addPlace(o)
@@ -1037,14 +1221,41 @@ $('close').onclick=()=>$('drawer').close()
 $('query').oninput=results
 ;[...$('filters').children].forEach((b,i)=>b.onclick=()=>browse(i))
 let nextUI=0,init=location.hash
+// Repaint settled local views sparingly. Keep input, labels and reports live.
+// Slow GPUs trade render resolution for movement without shrinking labels.
+let lastPaint=0,lastPose=''
+function renderWorld(t,dt){
+ const street=active.k===4||active.k===6
+ const settled=street&&!leg&&range===desired&&!pressed.size&&!pulses.size&&!active.autowalk&&!active.s.speed
+ if(settled){
+  const pose=[active.k,range,orbit,tilt,active.yaw,active.s.x,active.s.z,!!active.trialBand,active.target?.id,w,h].join('/')
+  if(pose===lastPose&&t-lastPaint<800)return
+  lastPose=pose
+ }else lastPose=''
+ if(!settled&&dt>.075&&dt<.56){
+  if(++lagFrames>=5&&pixelBudget>155000){
+   lagFrames=0
+   pixelBudget=Math.max(155000,Math.min(w*h*nativeRatio**2*.68,pixelBudget*.68))
+   nativeRatio=Math.min(devicePixelRatio,1.65,Math.sqrt(pixelBudget/(w*h)))
+   renderer.setPixelRatio(nativeRatio)
+  }
+ }else if(dt<.044)lagFrames=0
+ lastPaint=t
+ renderer.render(scene,cam)
+}
 function frame(t){
  requestAnimationFrame(frame)
  if(document.hidden)return
- if($('field').open||$('drawer').open){last=0;return}
+ if($('field').open||$('drawer').open||$('streetSheet').open){last=0;return}
  const dt=last?Math.min(.55,(t-last)/1000):1/60
  last=t;elapsed+=dt
  if(elapsed>=refreshAt)recommend()
  if(init){
+  if(init.startsWith('#walk=')){
+   const site=trials.find(t=>t.slug===init.slice(6))
+   init=''
+   if(site)dropHere(site.p,site)
+  }
   if(init.startsWith('#compare=')){
    const ref=checks.find(o=>o.slug===init.slice(9))
    init=''
@@ -1070,7 +1281,7 @@ function frame(t){
  if(ride(active))attached=active
  if(archive&&!leg){archive.patch.dispose();archive=null}
  camera(t,dt)
- renderer.render(scene,cam)
+ renderWorld(t,dt)
  if(t>=nextUI||leg){hud();nextUI=t+100}
  if(!leg&&compareOnArrival){
   compareOnArrival=false

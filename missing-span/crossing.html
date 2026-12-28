@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f1e7"><title>Load Test · The Missing Span · Unsettled Atlas</title>
+<link rel="stylesheet" href="field.css"></head><body>
+<canvas id="world" aria-label="Three-dimensional mill crossing. Drag to rotate, pinch or scroll to zoom."></canvas>
+<header><div id="mast"><div class="meta" onclick="location.href='./'" style="pointer-events:auto;cursor:pointer"><svg viewBox="0 0 36 26" width="36" height="26"><path d="M1 23V6L12 1v17zm12-5V1l10 6v17zm11 6V7l11-5v17z" fill="#ed562b"/></svg> UNSETTLED ATLAS</div>
+<h1>The Missing Span</h1><div id="place">Atlanta · Fictional mill district</div></div>
+<div id="tools"><button id="earth" aria-label="Globe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18M5 6.5Q12 10 19 6.5M5 17.5Q12 14 19 17.5"/></svg><span>Globe</span></button>
+<button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="m17 10 4 4m0-4-4 4"/></svg></button>
+<button id="info" aria-label="Field book"><svg viewBox="0 0 24 24"><path d="M5 3h15v18H5zM9 3v18M3 8h4M3 16h4M12 8h5m-5 4h4"/></svg></button></div></header>
+<div id="tag" hidden></div><div id="stamp" hidden></div>
+<aside id="lens"><button id="camera" aria-label="Change view"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="4"/></svg><span>Follow</span></button><button id="fit" aria-label="Fit map"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></svg></button></aside>
+<section id="readings" hidden><strong id="caseName"></strong><div id="meter"></div><div id="bar"><i></i></div></section>
+<dialog id="tests"><button class="dismiss">Close</button><h2>Ten load tests</h2><div id="picks"></div></dialog>
+<dialog id="tune"><button class="dismiss">Close</button><h2>Change the test</h2>
+<div id="settings"></div><p>Each run starts with the same 8 m span. Grip limits drive and braking force. Rising water pushes against the underside of the deck.</p>
+<p>All values describe this fictional model. The brake point resets when you start a custom test.</p>
+<button id="custom" class="main">Run test</button></dialog>
+<footer><div id="panel">
+<div id="status" role="status"></div>
+<div id="stress" hidden>
+<div id="travellers" aria-label="Follow a traveler">
+<button data-eye="cart"><b>Cart</b><small>Load</small></button>
+<button data-eye="mara"><b>Mara</b><small>Chair</small></button>
+<button data-eye="theo"><b>Theo</b><small>On foot</small></button>
+<button data-eye="jo"><b>Jo</b><small>Driver</small></button></div>
+<div class="row" id="transport"><button id="playRig" class="main">Run</button><input type="range" id="timeRig" aria-label="Test time" min="0" max="12" step=".00833333" value="0"><output id="timer">0.00 s</output><button id="rate">1×</button></div>
+<div class="row" id="actions"><button id="choose">10 tests</button><button id="adjust">Tune</button><button id="alertAll">Warn all</button><button id="brake">Brake</button><button id="again">Restart</button></div>
+</div>
+<div class="row" id="route">
+<div class="select" id="bodies"><button data-kind="chair">Chair</button><button data-kind="walk">Walk</button><button data-kind="car">Car</button></div>
+<button class="main" id="go">Cross</button><button id="write" aria-label="Type a command"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L21 6l-3-3L5 16zM15 6l3 3M12 20h9"/></svg></button>
+</div>
+<div class="row" id="shadow" hidden><output id="hour">09:30</output><input id="sunTime" type="range" min="8" max="16" step="0.0833333333333333" value="9.5" aria-label="Solar time"><button id="match" class="main">Check</button></div>
+<div class="row" id="history" hidden><div class="select" id="years"><button data-year="1986">1986</button><button data-year="2006">2006</button><button data-year="2026">2026</button><button data-year="0">Yours</button></div><button class="main" id="test">Try</button></div>
+<div class="row" id="film" hidden><button id="pause">Pause</button><input type="range" id="scrub" min="0" max="18" step=".01" value="0" aria-label="Film position"><output id="tc"></output><button id="story">Cut</button></div>
+<div class="row" id="globe" hidden><button id="locate">Find pin</button><button id="land" class="main">Enter Atlanta</button></div>
+<form class="row" id="prompt" hidden><input id="word" placeholder="Try “build a ramp”" aria-label="World command" maxlength="80" autocomplete="off"><button class="main">Apply</button><button type="button" id="cancel">Close</button></form>
+</div>
+<nav><button data-mode="stress"><svg viewBox="0 0 24 24"><path d="M2 18h20M3 18V8l6 9 3-14 3 14 6-9v10"/></svg>Load test</button><button data-mode="route"><svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M8 17h8a3 3 0 0 0 0-6H8a2.5 2.5 0 0 1 0-5h8"/></svg>Crossing</button>
+<button data-mode="shadow"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Shadow</button>
+<button data-mode="history"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9.1 9.1 0 1 1 .7 7M12 7v6l4 2"/></svg>History</button>
+<button data-mode="film"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m-4 6h4m10 0h4m-4-6h4"/></svg>Film</button></nav>
+</footer>
+<dialog id="book"><button id="close">Close</button><div class="meta">FIELD BOOK</div><h2>Whose road is it?</h2>
+<p>In <b>Load test</b>, choose a run or tune the cart, grip, storm and strength. Tap Brake before the joint breaks. Drag the time bar to inspect the result. Restart restores the chosen test. These trials leave your regular crossing intact.</p>
+<p>In Worst case the camera visits Mara, Theo and Jo in turn. Tap a name to follow that person. Tap the same name again to resume automatic cuts. Their trips share one clock. The chair waits until the cart clears the span. Theo walks to the mill. Jo drives on the viaduct.</p>
+<p>Warn all sends one signal at the selected instant. An early warning lets Mara turn toward the west refuge, gives Theo time to hurry and lets Jo brake before the low road. Each has a different reaction time. Try a warning at 3 seconds. Replay keeps the warning. Restart clears it. These are fictional responses, with no injury predictions.</p>
+<p>The bar shows simulated demand divided by joint strength. At 100% the centre releases. The two halves swing about the banks. Water is measured from bank level. Peak shows the highest ratio reached. Flex shows the greatest deflection before failure. Joint setting compares initial strength with the standard joint. At normal speed the break plays at quarter speed.</p>
+<p>This is a simplified simulation with fictional parameter values. It cannot predict the safety of real structures or vehicles.</p>
+<p>Try all three trips. Tap the pencil to change the ground. Drag the model to orbit, pinch or scroll to zoom. The camera switches between the map, a tracking shot and the view from above.</p>
+<div class="chips" id="deeds"><button data-do="lower">Lower span</button><button data-do="ramp">Build ramp</button><button data-do="undo">Undo</button><button data-do="reset">Reset play</button></div>
+<h3>Your record</h3><div id="ledger"></div>
+<h3>Three ways to look</h3>
+<p><b>Globe</b> shows simulated flight and shipping paths on Natural Earth land and lakes. Atlanta is the one playable pin. The mill, residents and dates are invented.</p>
+<p><b>Shadow</b> asks when the bridge was raised. Match the striped pole’s shadow to the orange mark. The model uses 33.75° N, equinox, a level court and apparent solar time. The three-metre pole casts a two-metre noon shadow.</p>
+<p><b>History</b> holds the camera while you change the ground. Try a year without overwriting your own crossing. Film opens with an 18-second staged short. After any attempt, select My trip to reconstruct the last route, including a stop. Four earlier poses show the motion.</p>
+<h3>Words that work</h3><p>Use the pencil to enter “lower the bridge”, “build a ramp”, “cross”, “morning”, “noon”, “evening”, “undo”, a year or a view name. Commands use a local vocabulary. The latest trips and repairs stay in this browser when storage is available.</p>
+<p><a href="./">Return to Downriver →</a></p><details><summary>Sources and sibling works</summary><p id="refs"></p><p>Geometry and animation run locally with <a href="LICENSE.txt">Three.js r160</a>. No camera feeds, account or API key needed for play.</p></details>
+</dialog>
+<script src="three.js"></script><script src="model.js"></script><script src="ground.js"></script><script src="actors.js"></script><script src="globe.js"></script><script src="load.js"></script><script src="people.js"></script><script src="rig.js"></script><script src="flood.js"></script><script src="plates.js"></script><script src="play.js"></script></body></html>

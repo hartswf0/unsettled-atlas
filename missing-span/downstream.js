@@ -263,12 +263,8 @@ window.downstream=function downstream(g){
   pole(gold,5.56*s,1.02,172,.159,.126)
   limb(ink,5.56*s,.91,172,4*s,.27,172,.047)
  }
- for(let j=0;j<32;j++){
-  let x=-4+.25*j
-  limb(0x233842,x,.29,172,x+.25,-.58,172,.017)
-  limb(0x233842,x+.25,.29,172,x,-.58,172,.017)
-  box(j%4===1?cream:0xe14b23,x+.125,.32,172,.25,.102,.121)
- }
+ meter(1,172,170)
+ meter(-1,202,200)
  for(let [geo,all] of batches){
   // Frustum-cull whole sections before submitting hundreds of distant instances.
   const sections=new Map()
@@ -301,11 +297,168 @@ window.downstream=function downstream(g){
  function move(m,i,x,y,z,w,h,d,rx,ry,rz){
   o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);o.updateMatrix();m.setMatrixAt(i,o.matrix)
  }
+ // Two halves share the centre knot until the net parts. Each 25 cm panel
+ // swings about its own bank, with the free end yielding first.
+ const meshCord=dynamic(tube,128,[0x243339])
+ const headRope=dynamic(cube,32,[cream,0xd83d1a,0xd83d1a,0xd83d1a])
+ const spindrift=dynamic(round,44,[cream,0xcde9d5,0x7cdedf])
+ meshCord.name='Catch mesh';headRope.name='Catch floats'
+ function net(t,w,state){
+  let age=state&&state.tear>=0?t-state.tear:-1
+  let tension=age>=0?1:(state?.netLoad||0)
+  let cord=0,cap=0
+  for(let side of [-1,1]){
+   let x=side*4,z=172,y=.29-w
+   for(let j=0;j<16;j++){
+    let u=(j+1)/16
+    let f=min(1,max(0,(age-.23*(1-u)-.02*(1+side))/1.1))
+    let turn=(1-(1-f)**3)*(1.51+.032*sin(3*t+4*u+side))
+    let X=side*(4-4*u*cos(turn))
+    let Z=172+.58*tension*u*(2-u)*cos(turn)+4*u*sin(turn)
+    let Y=(.29-w)*(1-f*u)+u*(.035*sin(t*3+5*u+side*(1-u))+f*.065)-.09*u*tension*(1-f)
+    for(let k=0;k<2;k++)for(let a of [0,1]){
+     let low=y-(k+a)*.435,high=Y-(k+1-a)*.435
+     axis.set(X-x,high-low,Z-z)
+     o.scale.set(.0145,axis.length(),.0145)
+     o.position.set((x+X)*.5,(low+high)*.5,(z+Z)*.5)
+     o.quaternion.setFromUnitVectors(up,axis.normalize())
+     o.updateMatrix();meshCord.setMatrixAt(cord++,o.matrix)
+    }
+    axis.set(X-x,Y-y,Z-z)
+    o.scale.set(.11,axis.length()+.002,.118)
+    o.position.set((x+X)*.5,(y+Y)*.5+.03,(z+Z)*.5)
+    o.quaternion.setFromUnitVectors(up,axis.normalize())
+    o.updateMatrix();headRope.setMatrixAt(cap++,o.matrix)
+    x=X;y=Y;z=Z
+   }
+  }
+  meshCord.instanceMatrix.needsUpdate=headRope.instanceMatrix.needsUpdate=true
+  spindrift.visible=age>0&&age<1.7
+  if(spindrift.visible){
+   for(let i=0;i<44;i++){
+    let a=max(0,age-.011*i),u=min(1,a/(.48+.015*i))
+    let r=.058*(1-u*u)
+    move(spindrift,i,(i%2?1:-1)*(i%6*.09+2.8*u)*(.64+.33*cos(i*3)),.04+2.8*u*(1-u),172.5+1.79*u+.16*sin(i*4),r,.69*r,2*r,.3,i,.4)
+   }
+   spindrift.instanceMatrix.needsUpdate=true
+  }
+ }
+ // A bounded ring of 40 m patches. Its phase is tied to absolute chainage,
+ // not frame count. Returning to a patch restores every reed and sign.
+ const tile=40,slots=[],base=210
+ const reeds=[0x8d9c3d,0x77893d,0x527238,0xbca440,0xcab857]
+ const copses=[0x386c50,0x799c44,0x477b62,0x7b8539,0xe0963c]
+ const scrub=[0x779443,0x84973d,0x9a9a49,0x567648]
+ function marsh(id){
+  let index=id%7,slot=slots[index]
+  if(id<0||slot?.id===id)return
+  if(!slot){
+   let group=new T.Group();group.name='Meadow';root.add(group)
+   let river=new T.Mesh(cube,stream.material)
+   river.receiveShadow=true;river.scale.set(10,1.46,tile)
+   moving.add(river)
+   slot=slots[index]={group,river,parts:new Map()}
+  }
+  slot.id=id
+  const start=base+tile*id
+  slot.group.position.z=start;slot.river.position.set(0,-.73,start+tile*.5)
+  seed=(Math.imul(id+13,134775813)+4534871)>>>0
+  box(0x885337,0,-2.1,20,10,1.19,tile)
+  for(let sign of [-1,1]){
+   for(let [bottom,top,c,inner] of [[-2.7,-1.12,0xad6c49,4.12],[-1.12,-.19,0xd29260,4.05],[-.19,0,0xc2be78,4]]){
+    box(c,sign*(20+inner)/2,(top+bottom)/2,20,20-inner,top-bottom,tile)
+   }
+   box(0xd9c39b,sign*7,.009,20,2.08,.032,tile)
+   for(let z=1;z<tile;z+=2)box(0xb7a891,sign*7,.026,z,2.08,.004,.022)
+   for(let x of [6,8])box(0xe8d2b1,sign*x,.03,20,.061,.016,tile)
+   // Silhouettes of woods behind the wetland.
+   for(let i=0;i<5;i++){
+    let z=8*i+rand()*5
+    ball(pick([0x5a8473,0x759b81,0x56817b]),sign*(23+5*rand()),-.85,z,9,3+rand()*5.2,8+rand()*5,.07,rand(),0)
+   }
+   for(let i=0;i<4;i++){
+    const z=5+9.8*i+1.5*(rand()-.5)
+    let channel=sin((start+z)*.061+sign*2)
+    if(channel>.32){
+     ball(0x779147,sign*13,.009,z,4.4,.021,5)
+     ball(0x549992,sign*13,.033,z,3.61,.02,4.45)
+     for(let j=0;j<10;j++){
+      let x=sign*(11+rand()*4),Z=z+rand()*5-2.5
+      ball(pick(scrub),x,.055,Z,.25+rand()*.3,.018,.26)
+     }
+    }else{
+     tree(sign*(11+rand()*5.7),z,3.1+rand()*3.55,pick(copses))
+    }
+   }
+   for(let j=0;j<14;j++){
+    let z=1+rand()*38,x=sign*(8.7+rand()*.75)
+    ball(pick(scrub),x,.06,z,.26,.21,.57)
+    for(let k=0;k<6;k++){
+     let h=.47+rand()*.72,X=x+rand()*.45-.22,Z=z+rand()-.5
+     let sway=.34*rand()-.08
+     box(pick(reeds),X,h*.45,Z,.042,h,.049,sway,0,-.19)
+     if(k<2)box(wood,X+.094*h,h*.938,Z+sway*.46*h,.058,.208,.069,sway,0,-.19)
+    }
+    let q=rand()*40
+    ball(pick([0xa18d69,0x82765a,0x819765]),sign*4.12,-.21,q,.228,.149,.28,.15,rand())
+   }
+  }
+  // Readable at the waterline, rotated toward the centre channel.
+  for(let n=0;n<4;n++){
+   let m=start+n*10,z=n*10+2,sign=m%20?1:-1
+   meter(sign,z,m)
+   if(sign>0)continue
+   let x=sign*5.72
+   pole(ink,x,.75,z,.044,1.5)
+   box(gold,x,1.05,z,.11,.082,.66)
+   let digits=String(m)
+   box(ink,x,1.404,z,.11,.64,.35*digits.length+.19)
+   for(let i=0;i<digits.length;i++){
+    // Facing west from the river, north is on the right.
+    let Z=z-(i-(digits.length-1)*.5)*.35,mask=[63,6,91,79,102,109,125,7,127,111][+digits[i]]
+    for(let j=0;j<7;j++)if(mask&(1<<j)){
+     let [dx,dy]=[[0,1],[1,.5],[1,-.5],[0,-1],[-1,-.5],[-1,.5],[0,0]][j]
+     box(cream,x+.062,1.404+.21*dy,Z-dx*.113,.021,dx?.21:.035,dx?.035:.227)
+    }
+   }
+  }
+  for(let [geo,list] of batches){
+   let m=slot.parts.get(geo)
+   if(!m){
+    m=new T.InstancedMesh(geo,solid,geo===cube?768:320)
+    m.castShadow=m.receiveShadow=true
+    slot.group.add(m);slot.parts.set(geo,m)
+   }
+   m.count=list.length
+   list.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,color.setHex(c))})
+   m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true
+   m.computeBoundingSphere()
+  }
+  batches.clear()
+ }
+ const glints=dynamic(cube,1160,[0x67baa7,0xf0f5ce,0x4fa9a6,0x8dd7c4],new T.MeshBasicMaterial())
+ const waterSeeds=Array.from({length:glints.count},()=>[2*rand()-1,rand()*216,rand(),rand()])
+ function extend(z,tailTravel,flush){
+  const center=Math.floor((z-base)/tile)
+  for(let i=center-3;i<=center+3;i++)marsh(i)
+  glints.visible=z>=base-108||flush>0&&z>50
+  if(!glints.visible)return
+  let count=0
+  for(let [u,v,a,b] of waterSeeds){
+   const raw=v+tailTravel*(1-.53*u*u)*(.94+a*.1)
+   const Z=raw-216*Math.floor((raw-z+108)/216)
+   if(Z<base&&(Z<158||!flush))continue
+   let x=3.73*u+.164*sin(.63*Z+v),fade=Z>=base?min(1,(Z-base)*2+flush):flush*min(1,(Z-158)/9)
+   move(glints,count++,x,.009,Z,fade*(.039+b*.076),.012,fade*(.116+.71*a),0,.094*cos(.63*Z+v),.01)
+  }
+  glints.count=count;glints.instanceMatrix.needsUpdate=true
+ }
  // Invert the travel integral once. Flecks decelerate with the current
  // in the last 26 m and never drift or teleport during a rewind.
  function taper(z){
   let t=min(1,max(0,(z-140)/26))
-  return 1-.87*t*t*(3-2*t)
+  let b=min(1,max(0,(z-172)/14))
+  return 1-.87*t*t*(3-2*t)+.67*b*b*(3-2*b)
  }
  const trace=[52],step=.125
  while(trace[trace.length-1]<210){
@@ -316,7 +469,10 @@ window.downstream=function downstream(g){
   let u=rand()*2-1
   return [u,rand()*(trace.length-1),(1-.53*u*u)*(.9+rand()*.1)/step,rand(),rand(),rand()*6.28]
  })
- function update(time,water,travel){
+ function update(time,water,travel,state,focusZ=2){
+  net(time,water,state)
+  let flush=state&&state.tear>=0?min(1,max(0,(time-state.tear)/.85)):0
+  extend(focusZ,state?.tailTravel??travel*.8,flush)
   moving.position.y=water
   for(let i=0;i<seeds.length;i++){
    let [u,v,a,b,k,h]=seeds[i],isLog=i>=287
@@ -340,7 +496,7 @@ window.downstream=function downstream(g){
    let [u,v,rate,a,b,k]=flecks[i],q=(v+travel*rate)%(trace.length-1),j=q|0
    let z=trace[j]+(trace[j+1]-trace[j])*(q-j),slack=taper(z),theta=k+z*.66
    let x=3.78*u+.143*sin(theta),shore=abs(u)>.77
-   const fade=max(.001,min(1,(z-52)*1.7,(210-z)*1.7,slack*2.9-b+.39))
+   const fade=max(.001,min(1,(z-52)*1.7,(210-z)*1.7,slack*2.9-b+.39)*(1-flush*min(1,max(0,(z-158)/9))))
    let len=(i%5===4?.11:.33)*(1+a*1.88)*(shore?1.3:1)*(.42+.58*slack)*fade
    move(tail,i,x,.007+.001*(i%4),z,(.032+.066*b)*fade,.009,len,0,.096*cos(theta),0)
   }

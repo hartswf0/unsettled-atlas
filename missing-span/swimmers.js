@@ -88,7 +88,7 @@ window.buildSwimmers=function buildSwimmers(parent,count){
     if(chair)drawChair(chair);
     // First pass locks the arm origins for the complete crowd before solving pairs.
     for(const u of people){
-      if(u.mode==='out')continue;
+      if(u.hide)continue;
       const i=u.id,d=data[i],h=u.chairUser?1:d.height;
       const wet=u.mode==='swim'||u.mode==='haul'||u.mode==='climb';
       const climb=u.mode==='climb'?ease(u.progress??((u.y-water)/.4)):0;
@@ -104,13 +104,13 @@ window.buildSwimmers=function buildSwimmers(parent,count){
       d.torso.copy(d.base).multiply(a.setFromAxisAngle(axis,-lean));
       d.face.copy(d.base).multiply(b.setFromAxisAngle(up,.11*sin((u.phase||0)+1.8*time)));
       const onBank=u.mode==='climb'||u.mode==='safe';
-      const standing=u.chairUser?(onBank?.517:1.01):(1.32-.041*walk*(.6+.4*cos(2*step)))*h;
+      const standing=u.chairUser?(onBank?mix(.517,1.01,u.seat||0):1.01):(1.32-.041*walk*(.6+.4*cos(2*step)))*h;
       const chestY=mix(standing,(u.ring?.158:.078)+kick,sub);
       d.chest.set(u.chairUser?.036*(1-sub):0,chestY,0).applyQuaternion(d.base).add(origin.set(u.x,u.y,u.z));
       d.walk=walk;d.wet=wet;d.fall=fall;d.sub=sub;d.wave=wave;d.effort=effort;d.step=step;
     }
     for(const u of people){
-      if(u.mode==='out')continue;
+      if(u.hide)continue;
       const i=u.id,d=data[i],{skin,hair,pants,walk,wet,fall,sub,wave,effort,step,chest,base,torso,face}=d;
       const h=u.chairUser?1:d.height,coat=u.player?fluoro:u.chairUser?violet:d.coat,trim=u.player?ink:u.chairUser?ivory:d.trim;
       const onBank=u.mode==='climb'||u.mode==='safe',backpack=i%3!==1&&!u.chairUser&&!u.player;
@@ -170,7 +170,8 @@ window.buildSwimmers=function buildSwimmers(parent,count){
         const stride=.31*walk*cos(angle);
         const dy=.825-.041*walk*(.6+.4*cos(2*angle))-.134*walk*max(0,-swing);
         // Swing out from the footboard on a continuous arc. No alternating kicks.
-        const trail=mix(onBank?.016:.809,2.347,sub),reach=mix(onBank?.754:.521,.799,sub);
+        const seated=onBank?(u.seat||0):1;
+        const trail=mix(mix(.016,.809,seated),2.347,sub),reach=mix(mix(.754,.521,seated),.799,sub);
         const legX=u.chairUser?reach*cos(trail):mix(fall?sign*.20:stride,-.72,sub);
         const legY=u.chairUser?-reach*sin(trail):mix(fall?-.68: -dy,-.32+.115*sin(stroke*1.4)*sign,sub);
         local(ankle,legX,legY,.049*sign*(sub+Number(fall)),hip,base);
@@ -186,7 +187,8 @@ window.buildSwimmers=function buildSwimmers(parent,count){
         if(side===sign){
           hand.subVectors(target,shoulder).clampLength(0,.61*h).add(shoulder);
         }else if(u.chairUser&&onBank){
-          local(hand,-.106,-.457,.095*sign,shoulder,base);
+          const seat=u.seat||0;
+          local(hand,mix(-.106,.022,seat),mix(-.457,-.35,seat),.097*sign,shoulder,base);
         }else if(wet){
           const amplitude=.29+.21*effort;
           local(hand,.051+amplitude*cos(stroke),.062+.22*max(0,sin(stroke))-.09*max(0,-sin(stroke)),sign*(.163+.224*sin(stroke)**2),shoulder,base)

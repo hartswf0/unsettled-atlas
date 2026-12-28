@@ -3,7 +3,7 @@
 'use strict'
 const {sin,cos,abs,hypot,max,min,PI,sqrt,atan2}=Math
 const clip=(n,l,h)=>min(h,max(l,n)),unit=n=>clip(n,0,1),smooth=x=>unit(x)**2*(3-2*unit(x))
-const hz=60,dt=1/hz,duration=60,limit=171.48,boomZ=21,settleFrames=25
+const hz=60,dt=1/hz,duration=60,netZ=171.48,boomZ=21,settleFrames=25
 const cases=[
  {title:'Flash flood',n:24,flow:4.6,loss:.49,strength:16.7,seed:421,storm:1,note:'The centre joint weakens under 24 people. A fast current pulls the crowd apart.'},
  {title:'Dam release',n:27,flow:6.25,loss:.54,strength:18.5,seed:603,storm:1,jam:true,note:'The fastest wave hits a packed span. Logs separate swimmers. Too many people on the catch line can break it.'},
@@ -11,7 +11,7 @@ const cases=[
  {title:'Debris jam',n:21,flow:3.45,loss:.54,strength:15.8,seed:92,storm:.82,jam:true,note:'Floating timber splits pairs. The barrier strains under extra load.'},
  {title:'Crowded crossing',n:18,flow:1.9,loss:.48,strength:13.1,seed:81,storm:.55,note:'A slower river gives swimmers more time to reach one another.'},
  {title:'Rebuilt span',n:24,flow:4.6,loss:.78,strength:34,seed:421,storm:1,note:'A stronger joint suffers deeper erosion. It fails later, when the current is faster.'},
- {title:'Worst case',n:27,flow:7.4,loss:.59,strength:18.5,seed:603,storm:1,jam:true,pulse:2.1,extreme:true,note:'A second crest hits the packed mill race. Two high walls block landings. Exhausted swimmers drift into the end net.'}
+ {title:'Worst case',n:27,flow:7.4,loss:.59,strength:18.5,seed:603,storm:1,jam:true,pulse:2.1,extreme:true,note:'A second crest hits the packed mill race. Two high walls block landings. Timber and the crowd can tear the 170 m net. Follow the surge into the marsh.'}
 ]
 const names='Ada Ben Luz Ivo Zia Kit Eva Cal Ari Sol Bea Max Ida Rio Sam Fay Dev Rem Noa Gia Ren Cam Mae Lee Uma Rey Jan Paz Bo'.split(' ')
 function start(idx=1){
@@ -25,26 +25,31 @@ function start(idx=1){
  const mara=Math.floor(c.n/6)*3+1
  let rider=people[mara];rider.name='Mara';rider.chairUser=true
  const chair={x:rider.x,y:.41,z:rider.z,yaw:rider.yaw,pitch:0,roll:0,spin:0,vx:0,vz:0,mode:'deck',name:'Chair',id:-2}
- return {idx,mara,chair,player:null,landed:null,tows:0,frame:0,time:0,def:people.reduce((q,p)=>q+9.81*p.mass*cos(p.x*PI/8),0)/172000,rate:0,fall:0,omega:0,failed:false,impact:-1,drop:-1,travel:0,water:-.5,rain:c.storm,flow:1.1,ratio:0,people,
+ return {idx,mara,chair,netLoad:0,tear:-1,tailTravel:0,returnTrip:null,seated:false,player:null,landed:null,tows:0,frame:0,time:0,def:people.reduce((q,p)=>q+9.81*p.mass*cos(p.x*PI/8),0)/172000,rate:0,fall:0,omega:0,failed:false,impact:-1,drop:-1,travel:0,water:-.5,rain:c.storm,flow:1.1,ratio:0,people,
  entry:-1,boom:-1,broken:false,bend:0,lifts:0,pairs:0,breaks:0,throws:0,ever:0,hitX:0,
  logs:Array.from({length:c.jam?10:2},(_,j)=>({x:(rand()-.5)*5,z:-3-j*(c.jam?2.15:7),a:rand()*3,r:.49+rand()*.38}))}
 }
-function copy(s){return {...s,chair:{...s.chair},landed:s.landed?{...s.landed}:null,player:s.player?{...s.player}:null,people:s.people.map(v=>({...v})),logs:s.logs.map(v=>({...v}))}}
+function copy(s){return {...s,returnTrip:s.returnTrip?{...s.returnTrip}:null,chair:{...s.chair},landed:s.landed?{...s.landed}:null,player:s.player?{...s.player}:null,people:s.people.map(v=>({...v})),logs:s.logs.map(v=>({...v}))}}
 function lines(s){return s.people.filter(v=>v.ring&&v.mode==='haul').length}
 function wall(z){return z>=50&&z<=82||z>=98&&z<=126}
 function subject(s,id){return id===-2?s.chair:s.people[id]}
 const towable=(s,v)=>!!v&&v.mode==='swim'&&!v.grip&&(v.link<0||v.id===-2||!s.people[v.link]?.ring)
 function act(s,k,id){
  const p=s.player
+ if(k==='bring')return dispatch(s)
+ if(k==='seat'&&s.returnTrip?.stage==='ready'&&!p){
+  s.returnTrip.stage='seat';s.returnTrip.when=s.time;s.landed=null;return true
+ }
+ if(s.returnTrip&&['fly','seat'].includes(s.returnTrip.stage))return false
  if(p?.mode==='climb'&&k!=='throw')return false
  if(k==='jump'){
   const v=subject(s,id)
   if(p||s.entry<0||!towable(s,v))return false
-  let side=v.x<0?-1:1, z=clip(v.z+.57*v.vz,4.2,limit-.3)
+  let side=v.x<0?-1:1, z=clip(v.z+.57*v.vz,4.2,s.tear<0?netZ-.3:Infinity)
   s.landed=null
   s.player={player:true,name:'You',id:s.people.length,mode:'jump',start:s.time,side,x:4.42*side,z,y:wall(z)?1.04:.08,
    vx:-4.1*side,vz:.48,vy:2.35,yaw:side>0?PI:0,pitch:0,speed:0,phase:1.3,wetAt:-1,energy:1,link:-1,ring:false,
-   dx:0,dz:0,goal:id,tow:-1,assist:true,returning:false,cool:0}
+   dx:0,dz:0,stroke:0,effort:0,sway:0,goal:id,tow:-1,assist:true,returning:false,cool:0}
   return true
  }
  if(k==='stroke'&&p){p.assist=p.returning=false;p.dx=id[0];p.dz=id[1];return true}
@@ -66,10 +71,32 @@ function canRing(s,v){
  return !!v&&s.entry>=0&&v.id>=0&&v.mode==='swim'&&!v.grip&&!wall(v.z)&&v.id!==tow&&
   (v.link<0||!s.people[v.link].ring&&v.link!==tow)
 }
+// The net supports drag from contact, not the total number of people in the trial.
+function front(s,x){return netZ+.58*s.netLoad*max(0,1-x*x/16)}
+function netStep(s){
+ if(s.tear>=0)return
+ let demand=0
+ for(let v of [...s.people,s.player,s.chair,...s.logs]){
+  if(!v||v.mode&&v.mode!=='swim'&&v.mode!=='haul')continue
+  let gap=front(s,v.x)-v.z
+  if(gap>.6)continue
+  let flow=current(s,v.x,v.z)
+  let area=v.r? .105*v.r:v.id===-2?.46:.245*sqrt((v.mass||76)/76)
+  demand+=500*area*flow*flow*smooth((.6-gap)/.43)
+ }
+ const load=demand/(cases[s.idx].extreme?575:920)
+ s.netLoad=unit(s.netLoad+(load-s.netLoad)*dt*(load>s.netLoad?1.7:2.2))
+ if(s.netLoad>=1)s.tear=s.time
+}
 function current(s,x,z){
  let slow=1-.53*(min(1,abs(x)/3.95)**2)
  let wake=(.5+.5*sin(1.3*z+.61*s.time))*smooth((abs(x)-1.7)/1.7)
- return s.flow*slow*(1-.39*wake)*(1-.87*smooth((z-140)/26))*(wall(z)?1.11:1)
+ let scale=1-.87*smooth((z-140)/26)+.67*smooth((z-172)/14)
+ if(s.tear>=0){
+  let age=s.time-s.tear
+  scale+=smooth(age/.85)*smooth((z-158)/12)*(1-smooth((z-172)/14))*(.67+.33*Math.exp(-age*.5))
+ }
+ return s.flow*slow*(1-.39*wake)*scale*(wall(z)?1.11:1)
 }
 const wet=v=>v.mode==='swim'||v.mode==='haul'
 function release(s,v,bad=false){
@@ -82,7 +109,7 @@ function reserve(s,v){
  for(let i=0;i<60;i++){
  let x=v.side*(4.8+.51*(i%2)),step=Math.ceil(Math.floor(i/2)/2)*.56
  let z=v.z+(i%4>=2?step:-step)
- if(z<3.95||z>limit||wall(z))continue
+ if(z<3.95||wall(z))continue
  if(s.people.every(b=>b===v||!b.toX||hypot(b.toX-x,b.toZ-z)>(v.chairUser||b.chairUser?.96:.49))&&
   (s.chair.toX==null||hypot(s.chair.toX-x,s.chair.z-z)>.96)){
  v.toX=x;v.toZ=z;break
@@ -102,7 +129,7 @@ function step(s){
 
  const c=cases[s.idx],a=s.people,t=s.time=++s.frame*dt
  let rush=smooth((t-.45)/3.75),wave=(c.pulse||0)*smooth((t-7.8)/1.9)*(1-smooth((t-13)/4))
- s.flow=1.1+(c.flow-1.1)*rush+wave;s.water=-.52+.43*rush*c.storm+wave*.011;s.travel+=s.flow*dt
+ s.flow=1.1+(c.flow-1.1)*rush+wave;s.water=-.52+.43*rush*c.storm+wave*.011;s.travel+=s.flow*dt;s.tailTravel+=.8*s.flow*dt;netStep(s)
  let q=0,mm=410
  for(let v of a)if(v.mode==='deck'){
  let phi=cos(v.x*PI/8)
@@ -121,7 +148,7 @@ function step(s){
  s.fall+=dt*s.omega
  if(s.fall>.84){s.fall=.84;s.omega*=-.09}
  }
- for(let l of s.logs){l.z+=current(s,l.x,l.z)*dt*.92;l.a+=dt*.57*sin(l.z*.71+l.x)}
+ for(let l of s.logs){l.z+=current(s,l.x,l.z)*dt*.92;if(s.tear<0)l.z=min(l.z,front(s,l.x)-.04);l.a+=dt*.57*sin(l.z*.71+l.x)}
  for(let v of a){
  v.px=v.x;v.pz=v.z;v.speed=hypot(v.vx,v.vz)
 
@@ -174,6 +201,7 @@ function step(s){
   drift*=.13+.87*effort
   if(c.extreme){lateral*=.53;v.energy=max(0,v.energy-dt*.053)}
  }
+ if(v.z>172)drift+=eddy(v.x,v.z,t)
  v.energy=max(0,v.energy-dt*(v.ring?.003:v.grip?.019:.018+.005*F))
  v.vx+=dt*2.85*(drift+lateral-v.vx)
  v.vz+=dt*2.11*(F-.19*strength-v.vz)
@@ -224,11 +252,11 @@ function step(s){
  if(held*s.flow+(c.jam?9:0)>23){s.broken=true;for(let v of a)v.grip=0}
  }
 
- for(let v of a)if(wet(v))confine(v)
+ for(let v of a)if(wet(v))confine(s,v)
  driftChair(s)
  if(s.player)swim(s)
  for(let v of a)if(wet(v)){
-  confine(v)
+  confine(s,v)
   if(s.player?.tow===v.id||v.link>=0&&s.player?.tow===v.link)continue
   if(abs(v.x)>=3.72&&v.z>3.29&&!wall(v.z)){
    v.side=Math.sign(v.x)
@@ -237,10 +265,15 @@ function step(s){
  }
  if(s.player?.mode==='swim'&&s.player.tow!==-1&&!towable(s,subject(s,s.player.tow)))s.player.tow=-1
  if(s.drop>=0)s.drop+=dt
+ if(s.returnTrip)transport(s)
 }
-function confine(v){
+function eddy(x,z,t){
+ return smooth((z-172)/12)*(.38*sin(z*.21+t*.4)+.32*sin(z*.113-x*.5)-x*.036)
+}
+function confine(s,v){
  if(v.z>=40)v.passed=true
- if(v.z>limit){v.z=limit;v.vz=min(0,v.vz)}
+ if(s.tear<0&&v.z>front(s,v.x)){v.z=front(s,v.x);v.vz=min(0,v.vz)}
+ if(s.tear>=0&&v.z>172.58)v.through=true
  if(abs(v.x)>3.79){v.x=Math.sign(v.x)*3.79;v.vx=0}
 }
 function driftChair(s){
@@ -264,13 +297,13 @@ function driftChair(s){
  c.vx+=dt*(.18*sin(t*1.1)-c.vx)
  c.x+=dt*c.vx;c.z+=dt*c.vz;c.y=s.water-.28*slip+.045*sin(t*3)
  // A drifting chair lodges upstream of the first row caught in the mesh.
- if(c.z>limit-2.5&&s.player?.tow!==-2){
-  for(let a of s.people)if(wet(a)&&abs(a.x-c.x)<.85&&a.z>=limit-1.6){
+ if(s.tear<0&&c.z>netZ-2.5&&s.player?.tow!==-2){
+  for(let a of s.people)if(wet(a)&&abs(a.x-c.x)<.85&&a.z>=netZ-1.6){
    let gap=sqrt(.85**2-(c.x-a.x)**2)
    if(c.z>a.z-gap){c.z=a.z-gap;c.vz=0}
   }
  }
- confine(c);c.x=clip(c.x,-3.45,3.45)
+ confine(s,c);c.x=clip(c.x,-3.45,3.45)
 }
 function swim(s){
  let p=s.player,t=s.time
@@ -295,14 +328,18 @@ function swim(s){
  let len=hypot(dx,dz),effort=min(1,len),speed=(v?2.13:3.18)*(.62+.38*p.energy)
  p.energy=unit(p.energy+dt*(.072*(1-effort)-(v?.042:.027)*effort))
  dx/=max(len,.42);dz/=max(len,.42)
- p.vx+=dt*4.5*(dx*speed-p.vx)
+ const wash=eddy(p.x,p.z,t)+min(1,f*.145)*(.34*sin(t*1.74+p.z*.75)+.23*cos(p.x*2+t*.6))
+ p.effort+=(effort-p.effort)*dt*6
+ p.stroke+=dt*(1.35+4.7*p.effort)*(.72+.28*p.energy)
+ p.sway+=(wash-p.sway)*dt*3
+ p.vx+=dt*4.5*(dx*speed+wash-p.vx)
  p.vz+=dt*4.5*(f+dz*speed-p.vz)
  for(let l of s.logs)if(abs(l.z-p.z)<.56&&abs(l.x-p.x)<l.r+.24){
   p.vx+=dt*5*Math.sign(p.x-l.x);p.vz+=dt*4*(l.z-p.z)
  }
  p.x+=p.vx*dt;p.z=max(3.5,p.z+p.vz*dt);p.y=s.water+.028*sin(t*5)
  p.yaw=-atan2(p.vz-f+.18,p.vx);p.speed=hypot(p.vx,p.vz)
- confine(p)
+ confine(s,p)
  if(!v&&t>p.cool&&(p.goal!==-1||effort>0&&!p.returning)){
   let near=towable(s,g)?[g,...(p.assist?[]:s.people.filter(b=>b!==g))]:s.people
   for(let a of near)if(towable(s,a)&&hypot(a.x-p.x,a.z-p.z)<1.04){
@@ -320,7 +357,7 @@ function swim(s){
    p.vx-=x*pull*share;p.vz-=z*pull*share
    v.vx+=x*pull*(1-share);v.vz+=z*pull*(1-share)
   }
-  confine(v);confine(p)
+  confine(s,v);confine(s,p)
  }
  if(abs(p.x)>=3.52&&!wall(p.z)&&p.z>3.95&&(!v||!wall(v.z))&&(p.returning||dx*p.x>.08)){
   if(v){
@@ -331,18 +368,54 @@ function swim(s){
     v.side=side;land(s,v,'tow');s.tows+=1+(v.helped?1:0)
    }
   }
-  let side=Math.sign(p.x),offset=p.z>limit-1||wall(p.z+.84)?-.84:.84
+  let side=Math.sign(p.x),offset=wall(p.z+.84)?-.84:.84
   Object.assign(p,{mode:'climb',side,progress:0,from:p.x,fromZ:p.z,toZ:p.z+offset,vx:0,vz:0,yaw:side<0?PI:0})
  }
 }
+// Short delivery flight between recovered equipment and a dry landing.
+function dispatch(s){
+ let m=s.people[s.mara],c=s.chair
+ if(s.player||m.mode!=='safe'||c.mode!=='safe'||s.returnTrip)return false
+ let best=-Infinity, offset=1
+ for(let d of [.93,-.93,1.06,-1.06]){
+  let z=m.z+d
+  if(wall(z)||z<3.54)continue
+  let room=min(...s.people.filter(p=>p!==m&&p.mode==='safe').map(p=>hypot(p.x-m.x,p.z-z)),1.05)
+  if(room>best){best=room;offset=d}
+ }
+ let dist=hypot(c.x-m.x,c.z-m.z-offset)
+ s.returnTrip={stage:'fly',when:s.time,x:c.x,z:c.z,yaw:c.yaw,offset,seconds:clip(1.5+dist/12,2.35,12),lift:0,progress:0}
+ s.landed=null
+ return true
+}
+function transport(s){
+ let m=s.people[s.mara],c=s.chair,r=s.returnTrip,t=s.time-r.when
+ if(r.stage==='fly'){
+  let u=smooth((t-1.3)/r.seconds)
+  let lift=smooth((t-.25)/1.2)*(1-smooth((t-1.27-r.seconds)/1.2))
+  c.x=r.x+(m.x-r.x)*u;c.z=r.z+(m.z+r.offset-r.z)*u;c.y=lift*3.25
+  c.yaw=r.yaw+atan2(sin(m.yaw-r.yaw),cos(m.yaw-r.yaw))*smooth((t-.5)/1.6)
+  r.lift=lift;r.progress=u
+  if(t>=r.seconds+3){r.stage='ready';c.yaw=m.yaw;c.toX=c.x}
+ }else if(r.stage==='seat'){
+  // The transfer platform rises first and then slides sideways onto the seat.
+  let h=smooth(t/1.15),d=smooth((t-1)/1.2),settle=smooth((t-2.2)/.5)
+  m.seat=h;m.y=.19*h-.18*settle;m.z=c.z-r.offset*(1-d);m.x=c.x
+  r.progress=d
+  if(t>=2.7){
+   r.stage='seated';m.toZ=m.z=c.z;m.seat=1;m.y=c.y;m.yaw=c.yaw;s.seated=true
+  }
+ }
+}
 function count(s){
- let v={safe:0,water:0,passed:0,deck:0,help:0,line:0,barrier:0}
+ let v={safe:0,water:0,through:0,passed:0,deck:0,help:0,line:0,barrier:0}
  for(let a of s.people){
  if(a.passed)v.passed++
+ if(a.through)v.through++
  v[a.mode==='safe'?'safe':a.wetAt<0?'deck':'water']++
  if(a.mode==='safe'){if(a.helped)v.help++;if(a.why==='line')v.line++;if(a.why==='barrier')v.barrier++}
  }
  return v
 }
-root.River={start,copy,step,act,count,lines,current,canRing,towable,wall,subject,cases,duration,hz,limit,boomZ,settleFrames}
+root.River={start,copy,step,act,count,lines,current,canRing,towable,wall,subject,cases,duration,hz,netZ,front,boomZ,settleFrames}
 })(typeof window==='undefined'?module.exports:window)

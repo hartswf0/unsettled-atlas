@@ -13,6 +13,7 @@ function advance(s,until,policy){
    R.act(s,'throw',p.id)
   }
   let n=R.count(s)
+  if(s.tear<0)assert.equal(n.through,0)
   if(s.entry<0){
    assert.equal(n.safe,0)
    assert.equal(n.water,s.ever)
@@ -30,7 +31,7 @@ function advance(s,until,policy){
   assert(R.lines(s)<=3)
   for(let p of s.people){
    assert(Number.isFinite(p.x+p.y+p.z+p.speed+p.energy+p.yaw+p.pitch))
-   assert(p.energy>=0&&p.energy<=1&&p.z<=R.limit)
+   assert(p.energy>=0&&p.energy<=1&&(s.tear>=0||!['swim','haul'].includes(p.mode)||p.z<=R.front(s,p.x)+.00001))
    if(p.link>=0){assert.equal(s.people[p.link].link,p.id);assert.notEqual(p.link,p.id)}
    assert.notEqual(p.mode,'out')
    if(p.mode==='safe')assert(!R.wall(p.z))
@@ -53,6 +54,7 @@ for(let [i,c] of R.cases.entries()){
   advance(s,R.hz*R.duration,k);advance(cp,R.hz*R.duration,k)
   assert.deepStrictEqual(cp,s)
   let n=R.count(s)
+  if(s.tear<0)assert.equal(n.through,0)
   assert(s.failed&&s.entry>0&&s.ever===c.n&&s.people.every(p=>p.wetAt>=0))
   if(i===1&&k===0)assert(n.passed>=13)
   if(i===1&&k===1)assert(s.broken&&n.safe>=21)
@@ -112,3 +114,40 @@ for(let a of end.people.filter(p=>p.mode==='swim')){
 }
 recover(end,-2,false)
 console.log('Control, release, long follow, post-net rescue and recovery passed')
+// Lighter loads stay in the net. Under the double crest the stream continues.
+assert(end.tear>35&&end.tear<40)
+assert(R.count(end).through>=10)
+assert(Math.max(...end.people.map(v=>v.z))>410)
+let low=R.start(1)
+advance(low,60*90,0)
+assert.equal(low.tear,-1)
+assert.equal(R.count(low).through,0)
+for(let at of [39,70]){
+ let s=R.start(worst)
+ advance(s,at*60,0)
+ let copy=R.copy(s)
+ for(let v of [s,copy]){
+  assert(!R.act(v,'bring'))
+  recover(v,v.mara,false);recover(v,-2,false)
+  if(at===70)assert(v.people[v.mara].x*v.chair.x<0)
+  assert(R.act(v,'bring'))
+  assert(!R.act(v,'seat'))
+  until(v,()=>v.returnTrip.stage==='ready')
+  assert(R.act(v,'seat'));until(v,()=>v.seated)
+  let m=v.people[v.mara],c=v.chair
+  assert.equal(m.x,c.x);assert.equal(m.z,c.z);assert.equal(m.yaw,c.yaw)
+  assert.equal(m.seat,1)
+  assert(!R.act(v,'bring'))
+ }
+ assert.deepStrictEqual(s,copy)
+ console.log('Post-tear recovery and seat',at,s.people[s.mara].z-2)
+}
+let drift=R.start(worst)
+advance(drift,50*60,0)
+R.act(drift,'jump',drift.mara)
+until(drift,()=>drift.player.mode==='swim')
+R.act(drift,'stroke',[0,0])
+let startZ=drift.player.z
+advance(drift,drift.frame+120,0)
+assert(drift.player.z>startZ+3)
+console.log('Hands off displacement',drift.player.z-startZ)

@@ -8,7 +8,7 @@ function reach(scene){
  let layer=new T.InstancedMesh(geo,bright?new T.MeshBasicMaterial():new T.MeshLambertMaterial(),num)
  layer.frustumCulled=false;layer.instanceMatrix.setUsage(T.DynamicDrawUsage);world.add(layer);return layer
  }
- let bits=batch(tube,180),glow=batch(prism,168,true),float=batch(new T.TorusGeometry(.35,.072,7,20).rotateX(PI/2),4,true)
+ let bits=batch(tube,240),glow=batch(prism,190,true),parts=batch(prism,90),float=batch(new T.TorusGeometry(.35,.072,7,20).rotateX(PI/2),4,true)
  function mark(m,color,x,y,z,w,h,l,a=0){
  M.position.set(x,y,z);M.scale.set(w,h,l)
  if(typeof a==='number')M.rotation.set(0,a,0)
@@ -26,7 +26,7 @@ function reach(scene){
  let rail=p.children[0],m=new T.Matrix4()
  for(let i=0;i<rail.count;i++){rail.getMatrixAt(i,m);if(m.elements[14]>.96&&m.elements[13]>.06)torn.push([rail,i,m.clone()])}}
  let rot=new T.Matrix4(),tmp=new T.Matrix4()
- function update(s,focus){
+ function update(s,focus,eyes=false){
  let t=s.time,w=s.water
  g.update(s.travel,10.7,1,1,2026,'rig',0)
  rig.apply({...s,x:0,y:0,z:0,pitch:0,tilt:0,spin:0,drop:-1},{mass:0})
@@ -40,10 +40,11 @@ function reach(scene){
  let frac=min(1,max(0,(s.impact-.11)/.31))
  rot.makeTranslation(0,0,1.03).multiply(tmp.makeRotationX(frac*2.26)).multiply(tmp.makeTranslation(0,0,-1.03))
  for(let [rail,i,m] of torn){rail.setMatrixAt(i,tmp.multiplyMatrices(rot,m));rail.instanceMatrix.needsUpdate=true}
- actors.update(s.player||s.landed?[...s.people,s.player||s.landed]:s.people,t,w,s.chair);channel.update(t,w,s.travel)
- bits.count=glow.count=float.count=0
+ const cast=eyes?s.people.map(v=>Math.hypot(v.x-s.player.x,v.z-s.player.z)<.34?{...v,hide:true}:v):s.people
+ actors.update(!eyes&&(s.player||s.landed)?[...cast,s.player||s.landed]:cast,t,w,s.chair);channel.update(t,w,s.travel,s,focus??mid)
+ bits.count=glow.count=float.count=parts.count=0
  let p=s.player
- if(p){
+ if(p&&!eyes){
   const b=River.subject(s,p.tow)
   if(b&&p.mode==='swim')line(glow,0xff6924,p.x,p.y+.19,p.z,b.x,w+.16,b.z,.086)
   for(let i=0;i<8;i++){
@@ -75,7 +76,7 @@ function reach(scene){
  if(prev&&!(i===15&&s.broken))line(glow,i%3===0?0xfff9d9:0xff6c13,...prev,x,y,z,.15)
  prev=[x,y,z]
  }}
- for(let l of s.logs)if(l.z<172&&l.z>-12){
+ for(let l of s.logs)if(abs(l.z-(focus??mid))<86&&l.z>-12){
  let x=l.r*cos(l.a),z=l.r*sin(l.a)
  line(bits,0x603a25,l.x-x,w+.04,l.z-z,l.x+x,w+.04,l.z+z,.129)
  for(let i of [-1,1])line(bits,0xffb364,l.x+x*i*.75,w+.04,l.z+z*i*.75,l.x+x*i*.87,w+.04,l.z+z*i*.87,.14)
@@ -85,7 +86,38 @@ function reach(scene){
  mark(bits,0xf85519,i*4.49,1.28,40,.14,.21,.14)
  }
  for(let i=0;i<21;i++)mark(glow,0xffe396,-4+i*.4,w+.03,40,.21,.033,.054)
- for(let layer of [bits,glow,float]){layer.visible=layer.count>0;layer.instanceMatrix.needsUpdate=true;if(layer.instanceColor)layer.instanceColor.needsUpdate=true}
+ // A heavy-lift hexacopter carries the chair over the gap. Four slings
+ // remain attached to the rigid seat frame through the flight.
+ let r=s.returnTrip,c=s.chair
+ if(r?.stage==='fly'){
+  const x=c.x,z=c.z,age=t-r.when,depart=max(0,age-r.seconds-2.5)*2
+  const y=c.y+2.35+depart*depart*6
+  mark(parts,0xf25e1b,x,y,z,.79,.29,.7)
+  mark(parts,0x172a38,x,y-.15,z,.61,.2,.56)
+  mark(parts,0xffe2af,x,y+.15,z,.58,.052,.46)
+  for(let k=0;k<6;k++){
+    let a=k*PI/3,X=x+1.02*cos(a),Z=z+1.02*sin(a)
+    line(bits,0x263a43,x,y,z,X,y,Z,.05)
+    mark(bits,0x263a43,X,y+.046,Z,.112,.172,.112)
+    mark(glow,k<3?0xfc5437:0x61ffd8,X,y-.063,Z,.13,.045,.13)
+    mark(parts,0x24323a,X,y+.16,Z,.823,.022,.067,t*41*(k%2?1:-1)+k)
+  }
+  if(age<r.seconds+2.58)for(let i of [-1,1])for(let j of [-1,1]){
+   let X=x+.18*i*cos(c.yaw)+.2*j*sin(c.yaw),Z=z-.18*i*sin(c.yaw)+.2*j*cos(c.yaw)
+   line(bits,0xffba15,X,c.y+.48,Z,x+i*.14,y-.23,z+j*.14,.017)
+  }
+ }
+ if(r?.stage==='seat'){
+   const m=s.people[s.mara],a=t-r.when
+   let h=.053+.657*max(0,min(1,m.seat))-.18*max(0,min(1,(a-2.2)/.5))
+   if(r.progress<.96){
+    let D=abs(r.offset)*(1-r.progress)
+    mark(parts,0x243a48,m.x,.052,c.z-r.offset,.42,.102,.52)
+    mark(bits,0xcca343,m.x,h/2,c.z-r.offset,.063,h,.063)
+    mark(parts,0xffc01a,m.x,h-.028,(c.z+m.z)/2,.41,.054,D+.29)
+   }
+ }
+ for(let layer of [bits,glow,float,parts]){layer.visible=layer.count>0;layer.instanceMatrix.needsUpdate=true;if(layer.instanceColor)layer.instanceColor.needsUpdate=true}
  }
  return {g,rig,update}
 }

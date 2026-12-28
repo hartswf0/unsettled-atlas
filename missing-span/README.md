@@ -1,25 +1,21 @@
 # Downriver
 
-[Play Worst case](./?v=reach1#worst-case) in a WebGL browser. All seven trials open just after the whole crowd hits the water. See fall replays the collapse. Restart clears all interventions. The original three-traveler load tests and route history remain in crossing.html.
+[Watch the net](./?v=flood2&at=net#worst-case) or [start with 27 people in the river](./?v=flood2#worst-case). Play runs the scenario. See fall replays the collapse. Restart returns to the first rescue window. The original three-traveler experiment remains in crossing.html.
 
 ## Swim
 
-Tap 38 m to jump to the first group crossing the marker. Choose Mara, Chair or a name in Roll call. Jump in stages you on the nearby bank and begins an assisted approach. Your swimmer wears a bright yellow vest and white helmet. Drag anywhere in the water or press WASD or the arrow keys for direct control. Down is downstream. Let go to drift. Tap a swimmer or Reach to aim again.
+Jump in begins a first-person approach to the selected person. The default target is Mara when she is available. Drag on the left to swim and drag on the right to look. Up moves forward. Release the stroke to drift. WASD and arrows also work. In Overhead, down is downstream. Switch on Sound for the water and stroke effects.
 
-A short line takes hold on contact within 1.04 m. Swim sideways, or choose To bank for assistance. The stone walls force you along the river to the next open landing. Release drops the tow. After a landing you can jump from another location. While on shore, tap swimmers to throw rings or try the breakable barrier. Rewind to retry an intervention. A new input replaces later actions.
+Reach assists your approach. Contact within 1.04 m connects a short line. Swim to shore or tap To bank. Release drops the line. High walls block landings from 48 to 80 m and 96 to 124 m. After landing, choose someone else by name in Roll call. Launches start from a nearby bank with no intervening travel. Rings and the 19 m barrier are available from shore.
 
-Mara wears violet. Her chair separates at water entry. Recover the wheelchair in a separate trip with Chair and Get chair. In this fictional scenario the wheelchair has a buoyant bag. Mara stays seated once ashore. The returning swimmer is separate from the count of people on the bridge.
-
-## World and limits
-
-The scene uses metres, seconds, east +X, up +Y, downstream +Z. The bridge centre is at Z = 2. Past 38 m is a cumulative count that includes people who later reach the bank. The 170 m net holds swimmers in the catch basin. They stay reachable, even after the first minute. The clock expands in minute increments as you play. The ledger compares the same time without player input. No injury, mortality or real emergency response is predicted. This is a fictional game.
-
-The 60 Hz solver in current.js couples deck load, a damped joint, two rotating half spans, falling bodies, position-dependent current, drag, fatigue, paired grips, logs and taut tow lines. High walls occupy distances 48 to 80 m and 96 to 124 m. The channel slows into the basin. Swimmers can tire and drift or help each other ashore. The chair follows a separate simplified drift model. The rescuer can enter from either bank without travel between launches. Steering assistance, instant grip, the chair's flotation and the terminal net are game rules, not a model of real rescue technique.
-
-rescue.js records actions and one-second checkpoints in memory. reach.js, downstream.js and swimmers.js display the shared state. Three.js is included under its MIT license. The earlier globe uses public-domain Natural Earth data.
+Mara wears violet. Her wheelchair separates on impact. Recover it with Chair then Get chair. Once both are on land, Bring chair dispatches a cargo drone, even if they landed on opposite banks. Seat Mara activates an animated platform. The lift, buoyant chair and drone are fictional game mechanics. The game makes no predictions about injuries or mortality and gives no emergency guidance.
 
 ## Reproduce
 
-Serve the repository root with python3 -m http.server 8080 and open /missing-span/?v=reach1#worst-case. Run node tests/downriver.cjs from the repository root. The checks cover 84 seeded scenario and intervention combinations, replay, crowd accounting, pair symmetry, release and steering, water entry, landing constraints, net rescues and recovery of Mara and her chair on successive trips.
+Serve the repository with python3 -m http.server 8080. Open /missing-span/?v=flood2&at=net#worst-case in a WebGL browser. No API credentials are required. The Three.js distribution includes its MIT license. Natural Earth data in the earlier globe is public domain.
 
-With no player actions, 18 of 27 pass 38 m in Worst case. At 30 seconds 16 are in the river. At 60 seconds 9 remain. The scripted recovery from Mara's crossing lands her at approximately 81 m and the chair at 124 m. Small changes to controls can change these results.
+current.js advances in fixed 1/60 second steps. The bridge centre is Z = 2 m. The 38 m count includes everyone who ever passed that marker. The 170 m net receives a smoothed drag load from local speed squared and estimated contact areas. Its two halves separate on overload. A release wave drives the same bodies, grips, chair and logs into a marsh with recirculation and a faster central current. Lower scenery streams around the camera without another fixed observation limit. This is a simplified model. There is no fluid grid or validated structural analysis.
+
+rescue.js stores actions and checkpoints in memory. Rewinding and acting replaces later actions. The timeline expands as time passes. Browser memory and numerical precision still limit long sessions. The net shortcut seeks the existing run until the load rises or the first minute ends. Earlier rescues can prevent a failure. The fresh worst case reaches failure at 37.23 s. Without intervention 16 pass the broken net and 13 remain in the water after a minute.
+
+Run node tests/downriver.cjs for 84 scenario and action combinations plus focused tests of drift, replay, contact, release, retrieval past the net and returning the wheelchair from both banks. The seeded 70 s launch results in opposite bank landings before the transfer.

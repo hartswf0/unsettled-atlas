@@ -1,38 +1,39 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f3e7"><title>Downriver · The Missing Span · Unsettled Atlas</title>
-<link rel="stylesheet" href="river.css?v=reach1"></head><body>
+<link rel="stylesheet" href="river.css?v=flood2"></head><body>
 <canvas id="view" aria-label="Mill bridge in 3D. Tap a swimmer to throw a ring. Drag to orbit. Pinch to zoom."></canvas>
 <header>
 <div class="name"><a href="../"><svg width="26" height="18" viewBox="0 0 36 26"><path fill="#e75019" d="M1 23V6L12 1v17zm12-5V1l10 6v17zm11 6V7l11-6v17z"/></svg>UNSETTLED ATLAS</a><h1>Downriver</h1></div>
 <div class="tools"><button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8h4l6-5v18l-6-5H3z"/><path id="waves" d="m17 9 5 6m0-6-5 6"/></svg></button><button id="how" aria-label="How to play">?</button></div>
 </header>
 <div class="second"><button id="scenario"><span>Worst case</span> ▾</button><button id="cam" aria-label="Cycle camera view"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg><span>Auto</span></button></div>
-<button id="track" hidden></button>
+<button id="net">170 m net ›</button><button id="track" hidden></button>
 <div id="helping" hidden></div>
-<div id="you" hidden>YOU</div><div id="stick" hidden><i></i></div><footer>
+<div id="pov" hidden><span id="readout"></span><span id="strength"><i></i></span></div><div id="you" hidden>YOU</div><div id="stick" hidden><i></i></div><footer>
 <section id="console">
 <button id="stats" aria-label="Open roll call"><span><b id="on">0</b><small id="dry" style="font:inherit">On deck</small></span><span><b id="wet">27</b>In river</span><span><b id="safe">0</b>Ashore</span><span><b id="out">0</b>Past 38 m</span><strong>›</strong></button>
 <div id="line"><span id="status" role="status">Everyone is in the river. Tap a swimmer.</span><span id="flow"></span></div>
 <div id="control"><button id="play">Play</button><input type="range" min="0" max="3600" step="1" value="0" id="scrub" aria-label="Simulation time"><output id="clock">0.0 s</output><button id="rate">Auto</button><button id="reset" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 .1 5"/></svg></button></div>
-<div id="actions"><button id="jump">Jump in</button><button id="bank" hidden>To bank</button><button id="aim" hidden>Reach</button><button id="letgo" hidden>Release</button><button id="rope">Ring · 3</button><button id="boom">Barrier</button></div>
+<div id="actions"><button id="transfer" hidden>Bring chair</button><button id="jump">Jump in</button><button id="bank" hidden>To bank</button><button id="aim" hidden>Reach</button><button id="letgo" hidden>Release</button><button id="rope">Ring · 3</button><button id="boom">Barrier</button></div>
 </section>
 <nav><button id="roll">Roll call</button><button id="mara">Mara</button><button id="chair">Chair</button><button id="past">38 m ›</button><button id="fall">See fall</button></nav>
 </footer>
 <dialog id="guide"><form method="dialog"><button>Close</button></form>
-<h2>Past the bridge</h2>
-<p>The entire crowd enters the water. The 38 m count includes everyone who ever crossed the marker, including people later rescued. Tap <b>38 m ›</b> to skip to the crossing.</p>
-<p><b>Jump in</b> launches a yellow swimmer from the bank closest to your target. Drag anywhere in the scene to swim, or use WASD or the arrow keys. Down is downstream. Release to drift. Tap a person or <b>Reach</b> to swim toward them with steering assistance. You catch hold within a metre. Swim sideways to land, or tap <b>To bank</b> for assisted steering. A wall can force you to the next opening. Release drops the tow.</p>
-<p><b>Mara</b> wears violet. Her wheelchair separates at impact. Track it with <b>Chair</b> and make a separate trip to recover it. Chair flotation is a fictional game rule. Use Roll call to select any swimmer. You can start the next jump from another bank position after landing.</p>
+<h2>When the net breaks</h2>
+<p>The entire crowd enters the water. The <b>170 m net</b> button skips to the load building up. In Worst case, timber and people strain the net until it splits. The river keeps going. Tap a name in Roll call to see how far they have travelled. The 38 m count includes everyone who ever crossed the marker, including people later rescued. Tap <b>38 m ›</b> to skip to the crossing.</p>
+<p><b>Jump in</b> puts you at water level. Your first strokes aim for the person you selected. Drag on the left to swim and on the right to turn. Up goes forward. Let go and the current carries you. On a keyboard, use WASD or the arrows. Tap the camera to switch to overhead controls, where down is downstream.</p>
+<p>Tap <b>Reach</b> for steering assistance. You grab a swimmer when you get close. Swim sideways or tap <b>To bank</b> to tow them ashore. High walls force you to the next opening. Use Release to drop the tow. The blue bar shows your energy. Sound adds the rush of the current.</p>
+<p><b>Mara</b> wears violet. Her wheelchair separates at impact. Track it with <b>Chair</b> and make a separate trip to recover it. Once both are ashore, tap <b>Bring chair</b> to fly it to Mara, then <b>Seat Mara</b> to operate a transfer lift. Chair flotation, aerial delivery and the lift are fictional game mechanics. Use Roll call to select any swimmer. You can start the next jump from another bank position after landing.</p>
 <p> Press Play to follow the current. Drag the clock back to try another choice. Intervening replaces later actions. The simulation slows at the break and during rescues.</p>
 <p><b>See fall</b> replays the bridge collapse from the start. Everyone falls in before you can throw a ring. Restart brings the whole crowd back to the water and clears your choices.</p>
 <p><b>Tap a swimmer</b> to throw a ring from the bank. The Ring button targets someone in danger. Three lines are available. Each comes back when the pull ends. A linked partner can come too.</p>
 <p><b>Barrier</b> stretches a catch line across the river 19 m downstream. It takes a second to open. A rush of people or logs can snap it.</p>
-<p><b>Roll call</b> lets you follow one person. Yellow links show helping hands. The net at 170 m holds people in the water. Keep swimming or casting rings to bring them in.</p>
+<p><b>Roll call</b> lets you follow one person. Yellow links show helping hands. The net load is estimated from flow and contact. Rescues can prevent a break.</p>
 <p>Drag the river to orbit. Pinch or scroll to zoom. Tap the camera for a wider view. Replay keeps your interventions.</p>
 <p>Fictional mill district. Simplified water, structure and crowd behavior. This is a simulation for exploring consequences. It does not model injuries or provide rescue guidance.</p>
 <a href="crossing.html">Open the original crossing and load tests →</a></dialog>
 <dialog id="select"><form method="dialog"><button>Close</button></form><h2>Choose a flood</h2><div id="list"></div></dialog>
 <dialog id="roster"><form method="dialog"><button>Close</button></form><h2>Roll call</h2><p id="recap"></p><div id="people"></div><p>Tap a name to follow. A dot marks anyone who passed 38 m. Equipment and the rescue swimmer are counted separately.</p></dialog>
-<script src="three.js"></script><script src="model.js"></script><script src="ground.js"></script><script src="flood.js"></script><script src="rig.js"></script><script src="downstream.js?v=reach1"></script><script src="swimmers.js?v=reach1"></script><script src="current.js?v=reach1"></script><script src="reach.js?v=reach1"></script><script src="rescue.js?v=reach1"></script>
+<script src="three.js"></script><script src="model.js"></script><script src="ground.js"></script><script src="flood.js"></script><script src="rig.js"></script><script src="downstream.js?v=flood2"></script><script src="swimmers.js?v=flood2"></script><script src="current.js?v=flood2"></script><script src="reach.js?v=flood2"></script><script src="arms.js?v=flood2"></script><script src="eye.js?v=flood2"></script><script src="rescue.js?v=flood2"></script>
 </body></html>

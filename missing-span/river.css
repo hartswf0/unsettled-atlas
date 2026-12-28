@@ -80,3 +80,25 @@ nav button.active{color:white;background:#7131a8}
 #stats span:last-of-type{font-size:12px}
 @media(max-width:370px){nav button{font-size:12px;padding:0 4px}#stats span:last-of-type{font-size:10px}}
 @media(max-height:550px){nav button{min-height:32px;font-size:12px}#console{grid-template-rows:auto auto}#control{grid-column:2;grid-row:1}#actions{grid-column:2;grid-row:2}}
+
+#net{position:fixed;right:var(--gap);top:calc(max(107px,env(safe-area-inset-top)) + 56px);background:#143645;color:#fff;box-shadow:0 2px 13px #09292c27;font-size:14px}
+#net.hot{background:#b53214;color:white}
+#pov{position:fixed;pointer-events:none;top:max(17px,env(safe-area-inset-top));left:var(--gap);background:#0a2635f2;color:white;border-radius:13px;padding:11px 14px;font:700 13px monospace;box-shadow:0 2px 6px #102c3033}
+#strength{display:block;margin-top:7px;width:100%;height:5px;background:#ffffff42}
+#strength i{display:block;background:#50e0f4;height:100%;transform-origin:left}
+.eyes .name,.eyes #scenario,.eyes #stats,.eyes nav,.eyes #net{display:none}
+.eyes .second{top:calc(max(17px,env(safe-area-inset-top)) + 53px);justify-content:flex-end}
+.eyes #console{padding-top:3px;background:#fffbeeef}
+.eyes #status{font-family:Arial,sans-serif;font-size:14px}
+.eyes #flow{color:#085760}
+#actions #transfer{background:#692696;color:white;font-size:14px;flex:1.4}
+#actions #transfer:disabled{opacity:.88}
+@media(max-width:560px){
+ #net{top:calc(max(17px,env(safe-area-inset-top)) + 125px);min-height:40px;font-size:13px}
+ #actions #transfer{font-size:13px}
+}
+@media(max-height:550px) and (min-width:580px){
+ #net{top:110px;min-height:34px}
+ .eyes .second{top:55px}
+ .eyes #line{grid-row:1;grid-column:1}.eyes #control{grid-row:2;grid-column:1}.eyes #actions{grid-column:2;grid-row:1/3}
+}
